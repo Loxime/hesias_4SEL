@@ -1224,6 +1224,12 @@ python3 -m http.server 9090 --bind 0.0.0.0 -d target/site/allure-maven-plugin
 - Voir le rapport à l'adresse : http://172.18.42.240:9090/#
 
 
+Autre possibilité : 
+```bash
+JAVA_TOOL_OPTIONS="-Djava.net.preferIPv4Stack=true" mvn allure:serve
+```
+
+
 ###  Partie 2 : Annoter les tests
 
 
