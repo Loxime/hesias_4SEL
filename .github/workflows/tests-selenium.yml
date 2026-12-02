@@ -28,12 +28,33 @@ jobs:
           java-version: '25'
           cache: maven
 
-      - name: Installer Chrome et ChromeDriver
-        id: chrome
-        uses: browser-actions/setup-chrome@v2
-        with:
-          chrome-version: stable
-          install-chromedriver: true
+      - name: Vérifier Chrome et ChromeDriver du runner
+        run: |
+          chrome=/opt/google/chrome/chrome
+          driver="${CHROMEWEBDRIVER:?ChromeDriver absent de l’image du runner}/chromedriver"
+          chrome_version=$("$chrome" --product-version)
+          read -r _ driver_version _ <<< "$("$driver" --version)"
+          printf 'Chrome %s (%s)\nChromeDriver %s (%s)\n' "$chrome_version" "$chrome" "$driver_version" "$driver"
+          if [[ "${chrome_version%.*}" != "${driver_version%.*}" ]]; then
+            echo "::error::Les builds de Chrome et ChromeDriver diffèrent."
+            exit 1
+          fi
+          sysctl kernel.apparmor_restrict_unprivileged_userns || true
+          df -h /dev/shm
+          missing_libraries=$(ldd "$chrome" "$driver" | grep 'not found' || true)
+          if [[ -n "$missing_libraries" ]]; then
+            printf 'Bibliothèques manquantes :\n%s\n' "$missing_libraries"
+            exit 1
+          fi
+          profile=$(mktemp -d "$RUNNER_TEMP/chrome-smoke.XXXXXX")
+          if ! timeout 30s "$chrome" --headless --window-size=1920,1080 \
+            --user-data-dir="$profile" --dump-dom about:blank \
+            > "$RUNNER_TEMP/chrome-smoke.html" 2> "$RUNNER_TEMP/chrome-smoke.log"; then
+            cat "$RUNNER_TEMP/chrome-smoke.log"
+            exit 1
+          fi
+          grep -q '<html' "$RUNNER_TEMP/chrome-smoke.html"
+          printf 'SELENIUM_CHROME_BINARY=%s\nSELENIUM_CHROME_DRIVER=%s\n' "$chrome" "$driver" >> "$GITHUB_ENV"
 
       - name: Démarrer la base de test
         run: |
@@ -44,8 +65,17 @@ jobs:
         id: selenium
         env:
           HEADLESS: 'true'
-          SE_BROWSER_PATH: ${{ steps.chrome.outputs.chrome-path }}
-        run: ./mvnw -B -ntp '-Dtest=fr.kevin.moment_jeux.selenium.tests.*Test' test
+          CHROME_LOG_FILE: ${{ runner.temp }}/selenium-chrome.log
+        run: |
+          ./mvnw -B -ntp '-Dtest=fr.kevin.moment_jeux.selenium.tests.*Test' \
+            "-Dwebdriver.chrome.driver=$SELENIUM_CHROME_DRIVER" \
+            "-Dwebdriver.chrome.logfile=$RUNNER_TEMP/chromedriver.log" test
+
+      - name: Afficher les diagnostics de démarrage de Chrome
+        if: ${{ !cancelled() && steps.selenium.outcome == 'failure' }}
+        run: |
+          grep -Ei 'sandbox|apparmor|namespace|shared librar|DevToolsActivePort|Chrome instance exited|only supports Chrome version' \
+            "$RUNNER_TEMP/chromedriver.log" "$RUNNER_TEMP/selenium-chrome.log" || true
 
       - name: Récupérer l’historique Allure
         id: history
