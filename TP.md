@@ -1176,7 +1176,7 @@ Ce que doit faire le test :
 Vous intégrez Allure au projet pour obtenir un rapport HTML lisible, puis vos tests passent en CI : ils tournent tout seuls à chaque push sur GitHub, et le rapport est publié en ligne.
 
 
-Après chaque partie, lancez `mvn clean test` puis `mvn allure:serve` pour voir l'évolution du rapport.
+Après chaque partie, lancez les tests puis consultez le rapport publié sur [GitHub Pages](https://loxime.github.io/hesias_4SEL/).
 
 
 ###  Partie 1 : Installer Allure
@@ -1203,14 +1203,14 @@ Attention, le chemin du `-javaagent` doit tenir sur une seule ligne dans le `pom
 #### Exercice 1.3 : Le plugin Allure
 
 
-- **Consigne** : Ajouter le plugin `allure-maven`, c'est lui qui fournit les commandes `mvn allure:report` et `mvn allure:serve`
+- **Consigne** : Ajouter le plugin `allure-maven`, qui fournit la commande `mvn allure:report`
 
 
 #### Exercice 1.4 : Premier rapport
 
 
 - **Consigne** : Lancer `mvn clean test` et vérifier que le dossier `target/allure-results` contient bien des fichiers
-- **Consigne** : Ouvrir le rapport avec `mvn allure:serve`, puis depuis le panneau Maven d'IntelliJ
+- **Consigne** : Générer le rapport avec `make allure-report` et consulter le rapport publié sur [GitHub Pages](https://loxime.github.io/hesias_4SEL/)
 - **Consigne** : Compléter le `.gitignore`, les résultats d'Allure ne doivent pas être versionnés
 
 Faites un tour dans le rapport : la page d'accueil, les onglets Suites et Graphs, et le détail d'un test.
