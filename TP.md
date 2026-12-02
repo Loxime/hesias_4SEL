@@ -1215,6 +1215,14 @@ Attention, le chemin du `-javaagent` doit tenir sur une seule ligne dans le `pom
 
 Faites un tour dans le rapport : la page d'accueil, les onglets Suites et Graphs, et le détail d'un test.
 
+Soucis entre WSL et Windows :
+
+- Depuis WSL : 
+```
+python3 -m http.server 9090 --bind 0.0.0.0 -d target/site/allure-maven-plugin
+```
+- Voir le rapport à l'adresse : http://172.18.42.240:9090/#
+
 
 ###  Partie 2 : Annoter les tests
 
