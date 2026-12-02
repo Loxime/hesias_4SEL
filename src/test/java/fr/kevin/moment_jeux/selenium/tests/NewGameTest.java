@@ -1,6 +1,8 @@
 package fr.kevin.moment_jeux.selenium.tests;
 
 import fr.kevin.moment_jeux.selenium.pages.LoginPage;
+import fr.kevin.moment_jeux.selenium.pages.GamePage;
+import fr.kevin.moment_jeux.selenium.data.TestData;
 import fr.kevin.moment_jeux.selenium.pages.NewGamePage;
 import io.qameta.allure.Allure;
 import io.qameta.allure.Description;
@@ -13,9 +15,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.nio.file.Path;
+import java.util.UUID;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Feature("Ajout d'un jeu")
 public class NewGameTest extends BaseTest {
@@ -76,5 +81,74 @@ public class NewGameTest extends BaseTest {
         Allure.step("Vérifier le message sur la plateforme obligatoire", () -> {
             assertEquals("Choisissez au moins une plateforme", newGamePage.platformError());
         });
+    }
+
+    @Test
+    @DisplayName("Créer un jeu complet")
+    @Story("Un modérateur ajoute un jeu au catalogue")
+    @Description("Vérifie le succès et les caractéristiques enregistrées sur la fiche du jeu.")
+    @Severity(SeverityLevel.CRITICAL)
+    void testCreateGame() throws Exception {
+        String slug = newGameSlug();
+        GamePage game = createGame(slug);
+        Allure.step("Vérifier le succès et les données de la fiche du jeu", () -> {
+            assertTrue(game.isDisplayed());
+            assertEquals("Jeu créé avec succès !", game.getFlashMessage());
+            assertEquals(slug, game.getName());
+            assertEquals("Nintendo", game.getPublisher());
+            assertEquals("RPG", game.getGenre());
+            assertEquals("15/01/2024", game.getReleaseDate());
+            assertEquals(List.of("PC", "Switch"), game.getPlatforms().stream().sorted().toList());
+        });
+    }
+
+    @Test
+    @DisplayName("Rechercher un jeu nouvellement créé")
+    @Story("Un modérateur retrouve sa nouvelle fiche depuis la recherche")
+    @Description("Vérifie que le jeu créé apparaît parmi les suggestions et que le lien ouvre sa fiche.")
+    @Severity(SeverityLevel.CRITICAL)
+    void testCreatedGameIsSearchable() throws Exception {
+        String slug = newGameSlug();
+        GamePage game = createGame(slug);
+        var search = game.getSearchBar().search(slug);
+        Allure.step("Vérifier que le jeu créé apparaît dans les résultats",
+                () -> assertTrue(search.getResultNames().contains(slug)));
+        GamePage found = search.openResult(slug);
+        Allure.step("Vérifier que le résultat ouvre la fiche du jeu", () -> {
+            assertTrue(found.isDisplayed());
+            assertEquals(slug, found.getName());
+        });
+    }
+
+    @Test
+    @DisplayName("Téléverser la couverture d’un jeu")
+    @Story("Un modérateur illustre la fiche du jeu qu’il vient de créer")
+    @Description("Vérifie la confirmation et le chargement effectif de la nouvelle couverture.")
+    @Severity(SeverityLevel.CRITICAL)
+    void testUploadGameImage() throws Exception {
+        String slug = newGameSlug();
+        GamePage game = createGame(slug);
+        GamePage updated = game.openUploadImage().uploadImage(Path.of("src/test/resources/images/cover.jpg"));
+        Allure.step("Vérifier la confirmation et l’image téléversée", () -> {
+            assertEquals("Image téléversée avec succès !", updated.getFlashMessage());
+            assertEquals(slug, updated.getName());
+            assertTrue(updated.displaysUploadedImage(slug));
+        });
+    }
+
+    private String newGameSlug() throws Exception {
+        String slug = "jeu-test-" + UUID.randomUUID();
+        TestData.requireUnusedGame(slug);
+        cleanUpWith(() -> TestData.deleteGame(slug));
+        return slug;
+    }
+
+    private GamePage createGame(String slug) {
+        newGamePage.fillDetails(slug, LocalDate.of(2024, 1, 15), "Description du jeu de test.");
+        newGamePage.selectFields("RPG", "PEGI 16", "Nintendo");
+        newGamePage.selectBusinessModel("Pay-to-Play");
+        newGamePage.selectPlatform("PC");
+        newGamePage.selectPlatform("Switch");
+        return newGamePage.submit();
     }
 }

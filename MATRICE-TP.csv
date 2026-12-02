@@ -1,0 +1,681 @@
+"Jour","Exercice","Intitulé","Source","Consigne intégrale","Classe / méthode ou dispositif","Assertions / vérifications attendues","Assertions / vérifications présentes","Statut","Suite à donner"
+"1","1.1","Créer `BaseTest.java`","TP.md:55","- **Consigne** : Créer une classe abstraite `BaseTest`
+- **Rôle** : Classe parente de toutes les classes de test, elle gère l'ouverture et la fermeture du navigateur
+
+| Méthode      | Annotation    | Rôle                                                       |
+|--------------|---------------|------------------------------------------------------------|
+| `setUp()`    | `@BeforeEach` | Ouvre un Chrome neuf, maximise la fenêtre et configure une attente implicite de 5 secondes |
+| `tearDown()` | `@AfterEach`  | Ferme le navigateur (attention au cas où le driver est null) |
+
+- Attributs de la classe :
+  - `protected static final String BASE_URL` : `http://localhost:8081`
+  - `protected WebDriver driver`
+
+L'attente implicite s'applique à chaque `findElement()` : si l'élément n'est pas encore dans la page, Selenium réessaie jusqu'à 5 secondes avant de lever une `NoSuchElementException`.","BaseTest.setUp / tearDown","Classe abstraite et session neuve, initialement 8081 avec cinq secondes d’attente implicite.","Cycle de vie conservé. Le J1 3.1 supprime l’implicite, le J2 déplace les attentes dans BasePage et le profil de test prescrit 8082.","REMPLACÉ",""
+"1","1.2","Premier test","TP.md:73","- **Consigne** : Créer une classe `LoginTest` qui hérite de `BaseTest`, et un test `testLoginPageIsDisplayed()`
+
+Ce que doit faire le test :
+- Ouvrir la page `/login`
+- Vérifier que le titre de la page est ""Se connecter""","LoginTest.testLoginPageIsDisplayed","Titre « Se connecter » après ouverture","Titre exact et formulaire visible.","VÉRIFIÉ",""
+"1","1.3","Page protégée","TP.md:83","- **Consigne** : Créer un test `testGamesPageRedirectsToLogin()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Ouvrir la page `/jeu` sans être connecté
+- Vérifier que l'URL courante se termine par `/login`","LoginTest.testGamesPageRedirectsToLogin","Au J1, URL se terminant par /login après ouverture de /jeu sans session.","Catalogue ouvert sans session et formulaire de connexion visible avec LoginPage.isDisplayed(), contrôle prescrit par le J2.","REMPLACÉ",""
+"1","1.4","Naviguer dans l'historique","TP.md:93","- **Consigne** : Créer un test `testNavigateBackToLogin()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Ouvrir `/login`, puis `/inscription`
+- Revenir en arrière et vérifier qu'on est de nouveau sur `/login`
+- Avancer et vérifier qu'on est sur `/inscription`","LoginTest.testNavigateBackToLogin","Connexion, inscription, retour, avance","Inscription à l’aller, formulaire de connexion au retour et adresse d’inscription à l’avance.","VÉRIFIÉ",""
+"1","2.1","Les éléments de la page de connexion","TP.md:110","- **Consigne** : Créer un test `testLoginFormElements()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Ouvrir `/login`
+- Vérifier que le champ pseudo est affiché, et que son placeholder est ""Pseudo ou email""
+- Vérifier que le champ mot de passe est de type `password`
+- Vérifier que le `h1` contient ""Se connecter""
+- Vérifier la présence du lien ""S'inscrire""","LoginTest.testLoginFormElements","Pseudo visible, placeholder, type du mot de passe, titre et lien","Champs visibles, « Pseudo ou email », type password, titre contenant « Se connecter » et lien d’inscription présent.","VÉRIFIÉ",""
+"1","2.2","Un sélecteur par élément","TP.md:123","- **Consigne** : Sans écrire de test, trouvez un sélecteur CSS **et** un sélecteur XPath pour chacun des éléments suivants, conservez ces sélecteurs dans un fichier à part.
+
+Connecté avec `admin` :
+- le lien du pseudo de l'utilisateur connecté, en haut à droite
+- le bouton de déconnexion
+- la barre de recherche
+- le lien ""Les jeux"" du fil d'Ariane, sur la page d'accueil
+- le lien ""Télécharger export Excel""
+
+Sur la page `/jeu` :
+- toutes les cartes de jeu
+- le nom du premier jeu affiché
+- l'icône ""+"" pour ajouter un jeu
+- le texte ""page 1 sur 4""
+
+Sur la fiche d'un jeu :
+- l'éditeur du jeu
+- le titre ""Commentaires""
+- la liste des plateformes","TP1-2.2-selecteurs.md","Douze paires CSS/XPath et vérification de leur cardinalité.","Les 12 paires ont produit les mêmes éléments dans Chrome. Six cartes pour la paire collective, un élément par autre paire.","VÉRIFIÉ",""
+"1","3.1","Passer à l'attente explicite","TP.md:150","L'attente implicite ne sait attendre qu'une chose : qu'un élément existe dans la page. Elle ne sait pas attendre qu'il soit visible, cliquable, qu'un texte change ou que l'URL soit la bonne, et c'est précisément ce dont vous allez avoir besoin en interagissant avec la page.
+
+Il ne faut pas mélanger les deux types d'attentes : leurs délais se cumulent de façon imprévisible.
+
+- **Consigne** : Supprimer l'attente implicite de `setUp()`
+- **Consigne** : Ajouter un attribut `protected WebDriverWait wait` dans `BaseTest`, initialisé dans `setUp()` avec un délai de 10 secondes
+
+À partir de maintenant : pas d'attente implicite. Dès qu'un test dépend d'un changement de la page (chargement, redirection, apparition d'un message), il passe par `wait`.","BasePage / BaseTest","Attente explicite de dix secondes sans attente implicite.","BasePage configure WebDriverWait à dix secondes. L’emplacement BaseTest demandé au J1 est remplacé au J2.","REMPLACÉ",""
+"1","3.2","Se connecter","TP.md:163","- **Consigne** : Créer un test `testLoginAsGamer()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Se connecter avec `jacklynhyde` / `123`
+- Vérifier qu'on arrive sur la page d'accueil (titre ""Avis"")
+- Vérifier que le pseudo affiché en haut à droite est ""jacklynhyde""","LoginTest.testLoginAsGamer","Connexion joueur et arrivée à l’accueil","Titre « Avis » et pseudo jacklynhyde.","VÉRIFIÉ",""
+"1","3.3","Se connecter avec son email","TP.md:174","- **Consigne** : Créer un test `testLoginWithEmail()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Se connecter avec `admin@gmail.com` / `123`, en validant cette fois avec `Keys.ENTER`
+- Vérifier que le pseudo affiché est ""admin""","LoginTest.testLoginWithEmail","Connexion par adresse avec Entrée","Validation par la touche Entrée, pseudo admin.","VÉRIFIÉ",""
+"1","3.4","Mauvais identifiants","TP.md:184","- **Consigne** : Créer un test `testLoginWithWrongPassword()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Se connecter avec `admin` et un mauvais mot de passe
+- Vérifier que l'URL contient `error`
+- Vérifier que le message ""Identifiants sont incorrects !"" s'affiche","LoginTest.testLoginWithWrongPassword","Échec et message de connexion","Message « Identifiants sont incorrects ! » et marqueur d’erreur contrôlé dans LoginPage.","VÉRIFIÉ",""
+"1","3.5","Factoriser la connexion","TP.md:195","Vous avez écrit trois fois le même code de connexion.
+
+- **Consigne** : Ajouter une méthode `protected void login(String username, String password)` dans `BaseTest`, puis l'utiliser dans les tests précédents","LoginPage.fillCredentials","Factoriser la saisie des identifiants.","Les trois actions de connexion partagent fillCredentials. J2 1.1 supprime login() de BaseTest.","REMPLACÉ",""
+"1","3.6","Se déconnecter","TP.md:203","- **Consigne** : Créer un test `testLogout()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Se connecter avec `admin`
+- Cliquer sur le bouton de déconnexion
+- Vérifier qu'on revient sur `/login`
+- Ouvrir `/jeu` et vérifier qu'on est redirigé vers `/login`","LoginTest.testLogout","Au J1, adresse /login après déconnexion puis après ouverture de /jeu.","Formulaire de connexion affiché après déconnexion puis après ouverture des jeux. Le contrôle d’URL a été remplacé par isDisplayed() au J2.","REMPLACÉ",""
+"1","3.7","Créer un compte","TP.md:215","- **Consigne** : Créer une classe `RegisterTest` et un test `testRegisterNewGamer()`
+
+Ce que doit faire le test :
+- Ouvrir `/inscription`
+- Remplir le formulaire avec un pseudo, un email, une date de naissance et un mot de passe (penser à l'unicité du pseudo et de l'email !)
+- Vérifier qu'on est redirigé vers `/login` avec le message ""Votre compte a été créé avec succès !""
+- Se connecter avec le nouveau compte et vérifier le pseudo affiché","RegisterTest.testRegisterNewGamer","Création unique, confirmation puis connexion","Formulaire de connexion, message de création exact, connexion réussie et pseudo unique exact. Compte supprimé après le test.","VÉRIFIÉ",""
+"1","3.8","Formulaire d'inscription vide","TP.md:227","- **Consigne** : Créer un test `testRegisterWithEmptyForm()` dans `RegisterTest`
+
+Ce que doit faire le test :
+- Envoyer le formulaire d'inscription sans rien remplir
+- Vérifier qu'on reste sur `/inscription`
+- Vérifier que 4 messages d'erreur sont affichés
+- Vérifier que l'un d'eux est ""Le pseudo est obligatoire""","RegisterTest.testRegisterWithEmptyForm","Soumission vide et quatre erreurs","Adresse inchangée, exactement quatre erreurs, dont « Le pseudo est obligatoire ».","VÉRIFIÉ",""
+"1","3.9","Pseudo invalide","TP.md:239","- **Consigne** : Créer un test `testRegisterWithInvalidNickname()` dans `RegisterTest`
+
+Ce que doit faire le test :
+- Remplir le formulaire correctement, sauf le pseudo : ""é""
+- Vérifier que le message d'erreur du pseudo commence par ""Le pseudo doit contenir entre 3 et 30 caractères""","RegisterTest.testRegisterWithInvalidNickname","Pseudo é avec autres champs valides","Le message du pseudo commence par la chaîne prescrite.","VÉRIFIÉ",""
+"1","3.10","Les listes déroulantes","TP.md:249","- **Consigne** : Créer une classe `NewGameTest` et un test `testSelectGameFields()`
+
+Ce que doit faire le test :
+- Se connecter avec `admin` et ouvrir `/jeu/nouveau`
+- Choisir le genre ""RPG"" par son texte, la classification ""PEGI 16"" et l'éditeur ""Nintendo""
+- Vérifier, pour chacune des listes, que l'option sélectionnée est la bonne","NewGameTest.testSelectGameFields","Genre, classification et éditeur","RPG, PEGI 16 et Nintendo choisis par texte puis vérifiés.","VÉRIFIÉ",""
+"1","3.11","La sélection multiple","TP.md:260","- **Consigne** : Créer un test `testSelectPlatforms()` dans `NewGameTest`
+
+Ce que doit faire le test :
+- Sur `/jeu/nouveau`, sélectionner les plateformes ""PC"", ""PS5"" et ""Switch""
+- Vérifier que 3 plateformes sont sélectionnées
+- Désélectionner ""PS5"" et vérifier qu'il en reste 2
+- Vérifier que le champ texte au-dessus de la liste affiche les plateformes choisies","NewGameTest.testSelectPlatforms","Sélection multiple et récapitulatif","Trois plateformes après ajout, deux après retrait de PS5, récapitulatif PC et Switch.","VÉRIFIÉ",""
+"1","3.12","Formulaire de jeu incomplet","TP.md:272","- **Consigne** : Créer un test `testCreateGameWithoutPlatform()` dans `NewGameTest`
+
+Ce que doit faire le test :
+- Remplir le nom, la date de sortie et la description, sans choisir de plateforme
+- Valider le formulaire
+- Vérifier que le message ""Choisissez au moins une plateforme"" s'affiche","NewGameTest.testCreateGameWithoutPlatform","Formulaire incomplet et erreur de validation","Nom, date et description soumis sans plateforme, message « Choisissez au moins une plateforme ».","VÉRIFIÉ",""
+"1","3.13","Une pop-up JavaScript","TP.md:283","- **Consigne** : Créer une classe `ModerationTest` et un test `testCancelReviewDeletion()`
+
+Ce que doit faire le test :
+- Se connecter avec `admin`
+- Afficher uniquement les commentaires ""À modérer"" grâce à la liste déroulante de la page d'accueil
+- Retenir le nombre de commentaires affichés
+- Cliquer sur le bouton ""Refuser"" du premier commentaire
+- Vérifier le texte de la pop-up : ""Supprimer définitivement ce commentaire ?""
+- Cliquer sur ""Annuler"", puis vérifier que le nombre de commentaires n'a pas changé","ModerationTest.testCancelReviewDeletion","Confirmation du refus et annulation","Filtre « À modérer », texte exact de la boîte de confirmation et nombre d’avis inchangé après annulation.","VÉRIFIÉ",""
+"1","3.14","Défiler jusqu'au footer","TP.md:297","- **Consigne** : Créer une classe `FooterTest` et un test `testScrollToFooter()`
+
+Ce que doit faire le test :
+- Se connecter, faire défiler la page jusqu'au titre ""Les genres les plus représentés"" avec `Actions`
+- Vérifier que les trois listes du footer contiennent chacune au moins un lien","FooterTest.testScrollToFooter","Défiler avec Actions et trois listes non vides","Défilement jusqu’au titre des genres avec Actions, chaque classement contient au moins un lien.","VÉRIFIÉ",""
+"1","4.1","La recherche","TP.md:313","La barre de recherche interroge le serveur à partir de 2 caractères, 300 ms après la dernière frappe. Elle affiche au maximum 5 jeux, dont le nom **ou** le genre contient le texte saisi.
+
+- **Consigne** : Créer une classe `SearchTest` et un test `testSearchCraft()`
+
+Ce que doit faire le test :
+- Se connecter et taper ""craft"" dans la barre de recherche
+- Attendre que les résultats s'affichent et vérifier qu'il y en a 4
+- Vérifier que le premier résultat est ""Minecraft""","SearchTest.testSearchCraft","Quatre résultats et Minecraft en premier","Taille 4 et premier nom « Minecraft ».","VÉRIFIÉ",""
+"1","4.2","Aucun résultat","TP.md:326","- **Consigne** : Créer un test `testSearchWithoutResult()` dans `SearchTest`
+
+Ce que doit faire le test :
+- Rechercher ""zzz""
+- Vérifier que le message ""Aucun jeu trouvé"" s'affiche","SearchTest.testSearchWithoutResult","Message pour zzz","Le message visible est exactement « Aucun jeu trouvé ».","VÉRIFIÉ",""
+"1","4.3","Recherche par genre","TP.md:336","- **Consigne** : Créer un test `testSearchByGenre()` dans `SearchTest`
+
+Ce que doit faire le test :
+- Rechercher ""fps"" et vérifier que les 4 résultats affichent bien le genre ""FPS""
+- Rechercher ""rpg"" et vérifier que 5 résultats seulement sont affichés","SearchTest.testSearchByGenre","Quatre résultats FPS et cinq RPG","Liste exacte de quatre genres FPS, puis cinq noms pour rpg.","VÉRIFIÉ",""
+"1","4.4","Moins de 2 caractères","TP.md:346","- **Consigne** : Créer un test `testSearchTooShort()` dans `SearchTest`
+
+Ce que doit faire le test :
+- Taper ""w"" dans la barre de recherche
+- Vérifier qu'aucune liste de résultats n'est affichée","SearchTest.testSearchTooShort","w sans suggestions","Champ contenant « w » et absence observée au-delà du délai de 300 ms.","VÉRIFIÉ",""
+"1","4.5","Fermer et cliquer","TP.md:356","- **Consigne** : Créer un test `testSearchEscapeAndClick()` dans `SearchTest`
+
+Ce que doit faire le test :
+- Rechercher ""pok"", attendre les résultats, puis appuyer sur Échap
+- Vérifier que la liste a disparu et que le champ est vide
+- Rechercher ""zelda"" et cliquer sur le résultat
+- Vérifier qu'on arrive sur la fiche de ""Zelda : Tears of the Kingdom""","SearchTest.testSearchEscapeAndClick","Fermer avec Échap et suivre Zelda","Résultats pok présents, champ vide et liste masquée après Échap, fiche « Zelda : Tears of the Kingdom » après clic.","VÉRIFIÉ",""
+"1","4.6","Ajouter un commentaire","TP.md:368","- **Consigne** : Créer une classe `ReviewTest` et un test `testAddReview()`
+
+Ce que doit faire le test :
+- Se connecter avec `jacklynhyde` et ouvrir la fiche de ""Portal 2""
+- Cliquer sur le ""+"" à côté de ""Commentaires"" et attendre que le formulaire soit visible
+- Remplir la description et la note (15.5), puis valider
+- Vérifier le message ""Votre commentaire a bien été enregistré, il est actuellement en attente de modération !""","ReviewTest.testAddReview","Avis sur Portal 2, note 15.5, confirmation d’attente","Formulaire ouvert via + et attendu visible. Après soumission, message intégral vérifié et avis nettoyé.","VÉRIFIÉ",""
+"1","4.7","Le message disparaît","TP.md:380","Les messages de confirmation disparaissent tout seuls au bout de 8 secondes.
+
+- **Consigne** : Créer un test `testFlashMessageDisappears()` dans `ReviewTest`
+
+Ce que doit faire le test :
+- Ajouter un commentaire comme dans l'exercice précédent
+- Vérifier que le message est visible, puis attendre qu'il disparaisse","ReviewTest.testFlashMessageDisappears","Confirmation visible puis disparaît","Message exact visible puis attente d’invisibilité, sans temporisation fixe. Avis nettoyé.","VÉRIFIÉ",""
+"1","4.8","Note invalide","TP.md:392","- **Consigne** : Créer un test `testAddReviewWithInvalidRating()` dans `ReviewTest`
+
+Ce que doit faire le test :
+- Envoyer un commentaire avec la note 25
+- Vérifier que le formulaire est toujours ouvert et qu'il affiche ""La note doit être au maximum de 20""","ReviewTest.testAddReviewWithInvalidRating","Note 25 refusée et formulaire maintenu","Formulaire visible et erreur exacte « La note doit être au maximum de 20 ».","VÉRIFIÉ",""
+"1","4.9","Lire un commentaire en entier","TP.md:402","Sur les cartes de commentaire, seul un extrait est affiché. Un clic sur l'extrait affiche le texte complet.
+
+- **Consigne** : Créer un test `testReadFullReview()` dans `ReviewTest`
+
+Ce que doit faire le test :
+- Se connecter et ouvrir la fiche d'un jeu
+- Sur le premier commentaire, vérifier que le texte complet n'est pas affiché, et noter ce que renvoie son `getText()`
+- Cliquer sur l'extrait, attendre que le texte complet soit visible
+- Vérifier que le texte complet est plus long que l'extrait","ReviewTest.testReadFullReview","Extrait initial et texte complet plus long","Extrait non vide, texte complet masqué avant clic, visible et plus long après clic.","VÉRIFIÉ",""
+"1","5.1","Lire une erreur","TP.md:419","- **Consigne** : Dans `SearchTest`, modifiez volontairement les tests pour provoquer chacune de ces exceptions, une par une :
+  - `NoSuchElementException`
+  - `TimeoutException`
+  - `StaleElementReferenceException`
+
+Pour chacune, repérez dans la trace : le type, le détail, et la première ligne de **votre** code. Notez dans le fichier de l'exercice 2.2 comment vous l'avez provoquée, puis remettez les tests en état.","SearchTest / TP1-2.2-selecteurs.md","Provoquer les trois exceptions, relever la trace et restaurer.","NoSuchElement, Timeout et StaleElementReference reproduites dans une copie temporaire. Détail et première ligne documentés.","VÉRIFIÉ",""
+"1","5.2","Un onglet de plus","TP.md:430","Les liens du footer s'ouvrent dans un nouvel onglet.
+
+- **Consigne** : Créer un test `testMostReviewedGameOpensInNewTab()` dans `FooterTest`
+
+Ce que doit faire le test :
+- Se connecter et cliquer sur le premier jeu de la liste ""Les jeux les plus commentés""
+- Basculer sur le nouvel onglet et vérifier que l'URL contient `/jeu/`
+- Vérifier que le titre de l'onglet est le nom du jeu cliqué
+- Fermer l'onglet et revenir sur l'onglet d'origine","FooterTest.testMostReviewedGameOpensInNewTab","Nouvel onglet, fiche du jeu, retour","Identifiant d’onglet différent, fiche sous /jeu/, titre égal au lien, puis identifiant de l’onglet d’origine.","VÉRIFIÉ",""
+"1","5.3","Filtrer par genre depuis le footer","TP.md:444","- **Consigne** : Créer un test `testTopGenreLink()` dans `FooterTest`
+
+Ce que doit faire le test :
+- Se connecter et cliquer sur le premier genre de la liste ""Les genres les plus représentés""
+- Basculer sur le nouvel onglet et vérifier que le titre `h1` contient le nom du genre
+- Vérifier que toutes les cartes affichées sont de ce genre","FooterTest.testTopGenreLink","Nouvel onglet, titre et cartes du genre","Onglet différent, titre contenant le genre, cartes non vides, une valeur par carte, toutes égales au genre.","VÉRIFIÉ",""
+"1","5.4","Debug pas à pas","TP.md:455","- **Consigne** : Placez un point d'arrêt dans `testAddReview()`, lancez le test en mode Debug et profitez-en pour inspecter la page dans le navigateur piloté par Selenium","ReviewTest.testAddReview / IntelliJ","Point d’arrêt, Debug et inspection du navigateur.","Scénario présent. Procédure au point d’arrêt game.addReview documentée dans TP1-2.2-selecteurs.md.","MANUEL","Effectuer le pas à pas dans IntelliJ avec Chrome visible."
+"1","6.1","Liste des jeux","TP.md:464","- **Consigne** : Créer une classe `GameListTest` et un test `testGamesFirstPage()`
+
+Ce que doit faire le test :
+- Ouvrir `/jeu`
+- Vérifier que 6 jeux sont affichés et que le texte de pagination est ""page 1 sur 4""
+- Vérifier que le premier jeu est le plus récent : ""Counter Strike 2""","GameListTest.testGamesFirstPage","Six jeux sur page 1 sur 4","Compte exact, pagination exacte, Counter Strike 2 en tête.","VÉRIFIÉ",""
+"1","6.2","Pagination","TP.md:475","- **Consigne** : Créer un test `testGamesPagination()` dans `GameListTest`
+
+Ce que doit faire le test :
+- Cliquer sur la page suivante et vérifier ""page 2 sur 4""
+- Aller sur la dernière page, vérifier ""page 4 sur 4"" et qu'il ne reste que 3 jeux
+- Vérifier que les liens ""suivant"" et ""dernière page"" n'existent plus","GameListTest.testGamesPagination","Page suivante et dernière page","Pages 2 et 4 sur 4, trois jeux à la fin, liens suivant et dernier absents.","VÉRIFIÉ",""
+"1","6.3","Tri","TP.md:486","- **Consigne** : Créer un test `testSortGamesByName()` dans `GameListTest`
+
+Ce que doit faire le test :
+- Trier les jeux par nom, ordre croissant
+- Vérifier que le premier jeu est ""Anno 1800""
+- Vérifier que les 6 noms affichés sont bien dans l'ordre alphabétique
+- Cliquer sur l'icône de réinitialisation des filtres et vérifier qu'on retrouve ""Counter Strike 2"" en premier","GameListTest.testSortGamesByName","Tri ABC et retour au tri initial","Anno 1800 en tête, six noms comparés à leur ordre trié, Counter Strike 2 après réinitialisation.","VÉRIFIÉ",""
+"1","6.4","Fiche d'un jeu","TP.md:498","- **Consigne** : Créer une classe `GameTest` et un test `testGameDetails()`
+
+Ce que doit faire le test :
+- Ouvrir la fiche de ""The witcher III"" depuis la liste des jeux (pas avec `driver.get()`)
+- Vérifier l'éditeur (""CD Projekt Red""), le genre (""RPG"") et la date de sortie (""18/01/2017"")
+- Vérifier qu'au moins une plateforme est listée","GameTest.testGameDetails","Fiche Witcher ouverte depuis une carte","Nom The witcher III, éditeur CD Projekt Red, RPG, date 18/01/2017 et plateformes non vides.","VÉRIFIÉ",""
+"1","6.5","Profil d'un joueur","TP.md:509","- **Consigne** : Créer un test `testGamerProfile()` dans `GameTest`
+
+Ce que doit faire le test :
+- Se connecter avec `jacklynhyde` et cliquer sur son pseudo en haut à droite
+- Vérifier que le `h1` est ""jacklynhyde"" et que l'âge est affiché
+- Vérifier que tous les commentaires affichés sont rédigés par ""jacklynhyde""","GameTest.testGamerProfile","Pseudo, âge et auteur des commentaires","Pseudo exact, âge au format numérique suivi de « ans », liste non vide et tous les auteurs égaux à jacklynhyde.","VÉRIFIÉ",""
+"1","6.6","Accepter un commentaire","TP.md:520","- **Consigne** : Créer un test `testAcceptReview()` dans `ModerationTest`
+
+Ce que doit faire le test :
+- Se connecter avec `admin` et afficher les commentaires ""À modérer""
+- Accepter le premier commentaire
+- Vérifier le message ""Le commentaire a bien été modéré !""","ModerationTest.testAcceptReview","Premier avis en attente accepté","Message « Le commentaire a bien été modéré ! ». ID et état de modération capturés avant l’action et restaurés.","VÉRIFIÉ",""
+"1","6.7","Ce que voit chaque rôle","TP.md:531","- **Consigne** : Créer un test `testGamerCannotModerate()` dans `ModerationTest`
+
+Ce que doit faire le test :
+- Se connecter avec `jacklynhyde`
+- Vérifier que la liste déroulante de modération et le lien d'export Excel n'existent pas sur la page d'accueil
+- Ouvrir `/jeu/nouveau` et vérifier que l'accès est refusé","ModerationTest.testGamerCannotModerate","Restrictions du rôle joueur","Filtre et export Excel absents, refus 403 de l’ajout de jeu.","VÉRIFIÉ",""
+"2","1.1","Mettre à jour `BaseTest.java`","TP.md:586","- **Consigne** : Déplacer `BaseTest` dans le package `tests`
+
+`BaseTest` ne doit plus contenir que l'ouverture et la fermeture du navigateur. Les méthodes `login()` et l'attribut `wait` du jour 1 n'ont plus leur place ici : la connexion devient une action de page, et les attentes passent toutes par `BasePage`.","selenium.tests.BaseTest","Cycle de vie navigateur dans tests. Connexion et attentes dans les pages.","BaseTest gère la session. Spring et la capture complètent ce cycle pour les jours suivants.","VÉRIFIÉ",""
+"2","2.1","La page de connexion","TP.md:600","- **Consigne** : Créer une classe `LoginTest` dans le package `tests`, et un test `testLoginPageIsDisplayed()`
+
+Ce que doit faire le test :
+- Ouvrir la page de connexion
+- Vérifier que le titre de la page est ""Se connecter""","LoginTest.testLoginPageIsDisplayed","Titre « Se connecter » après ouverture","Titre exact et formulaire visible.","VÉRIFIÉ",""
+"2","2.2","Page protégée","TP.md:610","- **Consigne** : Créer un test `testGamesPageRedirectsToLogin()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Ouvrir la liste des jeux sans être connecté
+- Vérifier qu'on est redirigé vers la page de connexion","LoginTest.testGamesPageRedirectsToLogin","Redirection sans session","Catalogue ouvert sans session et formulaire de connexion visible avec LoginPage.isDisplayed(), contrôle prescrit par le J2.","VÉRIFIÉ",""
+"2","2.3","Naviguer dans l'historique","TP.md:620","- **Consigne** : Créer un test `testNavigateBackToLogin()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Ouvrir la page de connexion, puis la page d'inscription
+- Revenir en arrière et vérifier qu'on est de nouveau sur la page de connexion
+- Avancer et vérifier qu'on est sur la page d'inscription
+
+`back()` et `forward()` ne renvoient rien : la page ne peut pas savoir sur quelle page on arrive. C'est au test de créer la page attendue.","LoginTest.testNavigateBackToLogin","Connexion, inscription, retour, avance","Inscription à l’aller, formulaire de connexion au retour et adresse d’inscription à l’avance.","VÉRIFIÉ",""
+"2","2.4","Les éléments de la page de connexion","TP.md:633","- **Consigne** : Créer un test `testLoginFormElements()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Ouvrir la page de connexion
+- Vérifier que le placeholder du champ pseudo est ""Pseudo ou email""
+- Vérifier que le champ mot de passe est de type `password`
+- Vérifier que le `h1` contient ""Se connecter""
+- Vérifier la présence du lien ""S'inscrire""","LoginTest.testLoginFormElements","Pseudo visible, placeholder, type du mot de passe, titre et lien","Champs visibles, « Pseudo ou email », type password, titre contenant « Se connecter » et lien d’inscription présent.","VÉRIFIÉ",""
+"2","2.5","Se connecter","TP.md:646","- **Consigne** : Créer un test `testLoginAsGamer()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Se connecter avec `jacklynhyde` / `123`
+- Vérifier qu'on arrive sur la page d'accueil (titre ""Avis"")
+- Vérifier que le pseudo affiché en haut à droite est ""jacklynhyde""","LoginTest.testLoginAsGamer","Connexion joueur et arrivée à l’accueil","Titre « Avis » et pseudo jacklynhyde.","VÉRIFIÉ",""
+"2","2.6","Se connecter avec son email","TP.md:657","- **Consigne** : Créer un test `testLoginWithEmail()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Se connecter avec `admin@gmail.com` / `123`, en validant avec la touche Entrée
+- Vérifier que le pseudo affiché est ""admin""","LoginTest.testLoginWithEmail","Connexion par adresse avec Entrée","Validation par la touche Entrée, pseudo admin.","VÉRIFIÉ",""
+"2","2.7","Mauvais identifiants","TP.md:667","- **Consigne** : Créer un test `testLoginWithWrongPassword()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Se connecter avec `admin` et un mauvais mot de passe
+- Vérifier que le message ""Identifiants sont incorrects !"" s'affiche","LoginTest.testLoginWithWrongPassword","Échec et message de connexion","Message « Identifiants sont incorrects ! » et marqueur d’erreur contrôlé dans LoginPage.","VÉRIFIÉ",""
+"2","2.8","Se déconnecter","TP.md:677","- **Consigne** : Créer un test `testLogout()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Se connecter avec `admin`, puis se déconnecter
+- Vérifier qu'on revient sur la page de connexion
+- Ouvrir la liste des jeux et vérifier qu'on est redirigé vers la page de connexion","LoginTest.testLogout","Déconnexion et fermeture de l’accès protégé","Formulaire de connexion affiché après déconnexion puis après ouverture des jeux.","VÉRIFIÉ",""
+"2","2.9","Créer un compte","TP.md:688","- **Consigne** : Créer une classe `RegisterTest` dans le package `tests`, et un test `testRegisterNewGamer()`
+
+Ce que doit faire le test :
+- Ouvrir la page d'inscription
+- Remplir le formulaire avec un pseudo, un email, une date de naissance et un mot de passe (penser à l'unicité du pseudo et de l'email !)
+- Vérifier qu'on arrive sur la page de connexion avec le message ""Votre compte a été créé avec succès !""
+- Se connecter avec le nouveau compte et vérifier le pseudo affiché","RegisterTest.testRegisterNewGamer","Création unique, confirmation puis connexion","Formulaire de connexion, message de création exact, connexion réussie et pseudo unique exact. Compte supprimé après le test.","VÉRIFIÉ",""
+"2","2.10","Formulaire d'inscription vide","TP.md:700","- **Consigne** : Créer un test `testRegisterWithEmptyForm()` dans `RegisterTest`
+
+Ce que doit faire le test :
+- Envoyer le formulaire d'inscription sans rien remplir
+- Vérifier que 4 messages d'erreur sont affichés
+- Vérifier que l'un d'eux est ""Le pseudo est obligatoire""","RegisterTest.testRegisterWithEmptyForm","Soumission vide et quatre erreurs","Adresse inchangée, exactement quatre erreurs, dont « Le pseudo est obligatoire ».","VÉRIFIÉ",""
+"2","2.11","Pseudo invalide","TP.md:711","- **Consigne** : Créer un test `testRegisterWithInvalidNickname()` dans `RegisterTest`
+
+Ce que doit faire le test :
+- Remplir le formulaire correctement, sauf le pseudo : ""é""
+- Vérifier que le message d'erreur du pseudo commence par ""Le pseudo doit contenir entre 3 et 30 caractères""","RegisterTest.testRegisterWithInvalidNickname","Pseudo é avec autres champs valides","Le message du pseudo commence par la chaîne prescrite.","VÉRIFIÉ",""
+"2","3.1","La recherche","TP.md:729","- **Consigne** : Créer une classe `SearchTest` dans le package `tests`, et un test `testSearchCraft()`
+
+Ce que doit faire le test :
+- Se connecter et taper ""craft"" dans la barre de recherche
+- Vérifier qu'il y a 4 résultats
+- Vérifier que le premier résultat est ""Minecraft""","SearchTest.testSearchCraft","Quatre résultats et Minecraft en premier","Taille 4 et premier nom « Minecraft ».","VÉRIFIÉ",""
+"2","3.2","Aucun résultat","TP.md:740","- **Consigne** : Créer un test `testSearchWithoutResult()` dans `SearchTest`
+
+Ce que doit faire le test :
+- Rechercher ""zzz""
+- Vérifier que le message ""Aucun jeu trouvé"" s'affiche","SearchTest.testSearchWithoutResult","Message pour zzz","Le message visible est exactement « Aucun jeu trouvé ».","VÉRIFIÉ",""
+"2","3.3","Recherche par genre","TP.md:750","- **Consigne** : Créer un test `testSearchByGenre()` dans `SearchTest`
+
+Ce que doit faire le test :
+- Rechercher ""fps"" et vérifier que les 4 résultats affichent bien le genre ""FPS""
+- Rechercher ""rpg"" et vérifier que 5 résultats seulement sont affichés","SearchTest.testSearchByGenre","Quatre résultats FPS et cinq RPG","Liste exacte de quatre genres FPS, puis cinq noms pour rpg.","VÉRIFIÉ",""
+"2","3.4","Moins de 2 caractères","TP.md:760","- **Consigne** : Créer un test `testSearchTooShort()` dans `SearchTest`
+
+Ce que doit faire le test :
+- Taper ""w"" dans la barre de recherche
+- Vérifier qu'aucune liste de résultats n'est affichée","SearchTest.testSearchTooShort","w sans suggestions","Champ contenant « w » et absence observée au-delà du délai de 300 ms.","VÉRIFIÉ",""
+"2","3.5","Fermer et cliquer","TP.md:770","- **Consigne** : Créer un test `testSearchEscapeAndClick()` dans `SearchTest`
+
+Ce que doit faire le test :
+- Rechercher ""pok"", puis fermer la liste avec la touche Échap
+- Vérifier que la liste a disparu et que le champ est vide
+- Rechercher ""zelda"" et cliquer sur le résultat
+- Vérifier qu'on arrive sur la fiche de ""Zelda : Tears of the Kingdom""","SearchTest.testSearchEscapeAndClick","Fermer avec Échap et suivre Zelda","Résultats pok présents, champ vide et liste masquée après Échap, fiche « Zelda : Tears of the Kingdom » après clic.","VÉRIFIÉ",""
+"2","3.6","Défiler jusqu'au footer","TP.md:782","- **Consigne** : Créer une classe `FooterTest` dans le package `tests`, et un test `testScrollToFooter()`
+
+Ce que doit faire le test :
+- Se connecter et faire défiler la page jusqu'au footer
+- Vérifier que les trois listes du footer contiennent chacune au moins un lien","FooterTest.testScrollToFooter","Défiler avec Actions et trois listes non vides","Défilement jusqu’au titre des genres avec Actions, chaque classement contient au moins un lien.","VÉRIFIÉ",""
+"2","3.7","Un onglet de plus","TP.md:792","Les liens du footer s'ouvrent dans un nouvel onglet : la page renvoyée est déjà celle du nouvel onglet. `closeTab()` le ferme et revient sur l'onglet d'origine.
+
+- **Consigne** : Créer un test `testMostReviewedGameOpensInNewTab()` dans `FooterTest`
+
+Ce que doit faire le test :
+- Se connecter et cliquer sur le premier jeu de la liste ""Les jeux les plus commentés""
+- Sur le nouvel onglet, vérifier que l'URL contient `/jeu/`
+- Vérifier que le titre de l'onglet est le nom du jeu cliqué
+- Fermer l'onglet et vérifier qu'on est revenu sur l'onglet d'origine","FooterTest.testMostReviewedGameOpensInNewTab","Nouvel onglet, fiche du jeu, retour","Identifiant d’onglet différent, fiche sous /jeu/, titre égal au lien, puis identifiant de l’onglet d’origine.","VÉRIFIÉ",""
+"2","3.8","Filtrer par genre depuis le footer","TP.md:806","- **Consigne** : Créer un test `testTopGenreLink()` dans `FooterTest`
+
+Ce que doit faire le test :
+- Se connecter et cliquer sur le premier genre de la liste ""Les genres les plus représentés""
+- Sur le nouvel onglet, vérifier que le genre affiché dans le titre est celui cliqué
+- Vérifier que tous les jeux affichés sont de ce genre","FooterTest.testTopGenreLink","Nouvel onglet, titre et cartes du genre","Onglet différent, titre contenant le genre, cartes non vides, une valeur par carte, toutes égales au genre.","VÉRIFIÉ",""
+"2","4.1","Ajouter un commentaire","TP.md:820","- **Consigne** : Créer une classe `ReviewTest` dans le package `tests`, et un test `testAddReview()`
+
+Ce que doit faire le test :
+- Se connecter avec `jacklynhyde` et ouvrir la fiche de ""Portal 2""
+- Ouvrir le formulaire de commentaire
+- Remplir la description et la note (15.5), puis valider
+- Vérifier le message ""Votre commentaire a bien été enregistré, il est actuellement en attente de modération !""","ReviewTest.testAddReview","Avis sur Portal 2, note 15.5, confirmation d’attente","Formulaire ouvert via + et attendu visible. Après soumission, message intégral vérifié et avis nettoyé.","VÉRIFIÉ",""
+"2","4.2","Le message disparaît","TP.md:832","Les messages de confirmation disparaissent tout seuls au bout de 8 secondes.
+
+- **Consigne** : Créer un test `testFlashMessageDisappears()` dans `ReviewTest`
+
+Ce que doit faire le test :
+- Ajouter un commentaire comme dans l'exercice précédent
+- Vérifier que le message est visible, puis qu'il disparaît","ReviewTest.testFlashMessageDisappears","Confirmation visible puis disparaît","Message exact visible puis attente d’invisibilité, sans temporisation fixe. Avis nettoyé.","VÉRIFIÉ",""
+"2","4.3","Note invalide","TP.md:844","- **Consigne** : Créer un test `testAddReviewWithInvalidRating()` dans `ReviewTest`
+
+Ce que doit faire le test :
+- Envoyer un commentaire avec la note 25
+- Vérifier que le formulaire est toujours ouvert et qu'il affiche ""La note doit être au maximum de 20""","ReviewTest.testAddReviewWithInvalidRating","Note 25 refusée et formulaire maintenu","Formulaire visible et erreur exacte « La note doit être au maximum de 20 ».","VÉRIFIÉ",""
+"2","4.4","Lire un commentaire en entier","TP.md:854","Sur les cartes de commentaire, seul un extrait est affiché. Un clic sur l'extrait affiche le texte complet.
+
+- **Consigne** : Créer un test `testReadFullReview()` dans `ReviewTest`
+
+Ce que doit faire le test :
+- Se connecter et ouvrir la fiche d'un jeu
+- Vérifier que le texte complet du premier commentaire n'est pas affiché, et retenir son extrait
+- Cliquer sur l'extrait
+- Vérifier que le texte complet est affiché et qu'il est plus long que l'extrait","ReviewTest.testReadFullReview","Extrait initial et texte complet plus long","Extrait non vide, texte complet masqué avant clic, visible et plus long après clic.","VÉRIFIÉ",""
+"2","4.5","Les listes déroulantes","TP.md:868","- **Consigne** : Créer une classe `NewGameTest` dans le package `tests`, et un test `testSelectGameFields()`
+
+Ce que doit faire le test :
+- Se connecter avec `admin` et ouvrir le formulaire d'ajout de jeu
+- Choisir le genre ""RPG"", la classification ""PEGI 16"" et l'éditeur ""Nintendo""
+- Vérifier, pour chacune des listes, que l'option sélectionnée est la bonne","NewGameTest.testSelectGameFields","Genre, classification et éditeur","RPG, PEGI 16 et Nintendo choisis par texte puis vérifiés.","VÉRIFIÉ",""
+"2","4.6","La sélection multiple","TP.md:879","- **Consigne** : Créer un test `testSelectPlatforms()` dans `NewGameTest`
+
+Ce que doit faire le test :
+- Sur le formulaire d'ajout de jeu, sélectionner les plateformes ""PC"", ""PS5"" et ""Switch""
+- Vérifier que 3 plateformes sont sélectionnées
+- Désélectionner ""PS5"" et vérifier qu'il en reste 2
+- Vérifier que le champ texte au-dessus de la liste affiche les plateformes choisies","NewGameTest.testSelectPlatforms","Sélection multiple et récapitulatif","Trois plateformes après ajout, deux après retrait de PS5, récapitulatif PC et Switch.","VÉRIFIÉ",""
+"2","4.7","Formulaire de jeu incomplet","TP.md:891","- **Consigne** : Créer un test `testCreateGameWithoutPlatform()` dans `NewGameTest`
+
+Ce que doit faire le test :
+- Remplir le nom, la date de sortie et la description, sans choisir de plateforme
+- Valider le formulaire
+- Vérifier que le message ""Choisissez au moins une plateforme"" s'affiche","NewGameTest.testCreateGameWithoutPlatform","Formulaire incomplet et erreur de validation","Nom, date et description soumis sans plateforme, message « Choisissez au moins une plateforme ».","VÉRIFIÉ",""
+"2","4.8","Liste des jeux","TP.md:902","- **Consigne** : Créer une classe `GameListTest` dans le package `tests`, et un test `testGamesFirstPage()`
+
+Ce que doit faire le test :
+- Se connecter et ouvrir la liste des jeux
+- Vérifier que 6 jeux sont affichés et que le texte de pagination est ""page 1 sur 4""
+- Vérifier que le premier jeu est le plus récent : ""Counter Strike 2""","GameListTest.testGamesFirstPage","Six jeux sur page 1 sur 4","Compte exact, pagination exacte, Counter Strike 2 en tête.","VÉRIFIÉ",""
+"2","4.9","Pagination","TP.md:913","- **Consigne** : Créer un test `testGamesPagination()` dans `GameListTest`
+
+Ce que doit faire le test :
+- Aller à la page suivante et vérifier ""page 2 sur 4""
+- Aller à la dernière page, vérifier ""page 4 sur 4"" et qu'il ne reste que 3 jeux
+- Vérifier que les liens ""suivant"" et ""dernière page"" n'existent plus","GameListTest.testGamesPagination","Page suivante et dernière page","Pages 2 et 4 sur 4, trois jeux à la fin, liens suivant et dernier absents.","VÉRIFIÉ",""
+"2","4.10","Tri","TP.md:924","- **Consigne** : Créer un test `testSortGamesByName()` dans `GameListTest`
+
+Ce que doit faire le test :
+- Trier les jeux par nom, ordre croissant
+- Vérifier que le premier jeu est ""Anno 1800""
+- Vérifier que les 6 noms affichés sont bien dans l'ordre alphabétique
+- Réinitialiser les filtres et vérifier qu'on retrouve ""Counter Strike 2"" en premier","GameListTest.testSortGamesByName","Tri ABC et retour au tri initial","Anno 1800 en tête, six noms comparés à leur ordre trié, Counter Strike 2 après réinitialisation.","VÉRIFIÉ",""
+"2","4.11","Fiche d'un jeu","TP.md:936","- **Consigne** : Créer une classe `GameTest` dans le package `tests`, et un test `testGameDetails()`
+
+Ce que doit faire le test :
+- Ouvrir la fiche de ""The witcher III"" depuis la liste des jeux (pas directement par son URL)
+- Vérifier l'éditeur (""CD Projekt Red""), le genre (""RPG"") et la date de sortie (""18/01/2017"")
+- Vérifier qu'au moins une plateforme est listée","GameTest.testGameDetails","Fiche Witcher ouverte depuis une carte","Nom The witcher III, éditeur CD Projekt Red, RPG, date 18/01/2017 et plateformes non vides.","VÉRIFIÉ",""
+"2","5.1","Une pop-up JavaScript","TP.md:950","- **Consigne** : Créer une classe `ModerationTest` dans le package `tests`, et un test `testCancelReviewDeletion()`
+
+Ce que doit faire le test :
+- Se connecter avec `admin`
+- Afficher uniquement les commentaires ""À modérer""
+- Retenir le nombre de commentaires affichés
+- Cliquer sur ""Refuser"" sur le premier commentaire
+- Vérifier le texte de la pop-up : ""Supprimer définitivement ce commentaire ?""
+- Cliquer sur ""Annuler"", puis vérifier que le nombre de commentaires n'a pas changé","ModerationTest.testCancelReviewDeletion","Confirmation du refus et annulation","Filtre « À modérer », texte exact de la boîte de confirmation et nombre d’avis inchangé après annulation.","VÉRIFIÉ",""
+"2","5.2","Accepter un commentaire","TP.md:964","- **Consigne** : Créer un test `testAcceptReview()` dans `ModerationTest`
+
+Ce que doit faire le test :
+- Se connecter avec `admin` et afficher les commentaires ""À modérer""
+- Accepter le premier commentaire
+- Vérifier le message ""Le commentaire a bien été modéré !""","ModerationTest.testAcceptReview","Premier avis en attente accepté","Message « Le commentaire a bien été modéré ! ». ID et état de modération capturés avant l’action et restaurés.","VÉRIFIÉ",""
+"2","5.3","Ce que voit chaque rôle","TP.md:975","- **Consigne** : Créer un test `testGamerCannotModerate()` dans `ModerationTest`
+
+Ce que doit faire le test :
+- Se connecter avec `jacklynhyde`
+- Vérifier que la liste déroulante de modération et le lien d'export Excel n'existent pas sur la page d'accueil
+- Ouvrir le formulaire d'ajout de jeu et vérifier que l'accès est refusé","ModerationTest.testGamerCannotModerate","Restrictions du rôle joueur","Filtre et export Excel absents, refus 403 de l’ajout de jeu.","VÉRIFIÉ",""
+"2","5.4","Profil d'un joueur","TP.md:986","- **Consigne** : Créer un test `testGamerProfile()` dans `GameTest`
+
+Ce que doit faire le test :
+- Se connecter avec `jacklynhyde` et cliquer sur son pseudo en haut à droite
+- Vérifier que le pseudo affiché dans le titre est ""jacklynhyde"" et que l'âge est affiché
+- Vérifier que tous les commentaires affichés sont rédigés par ""jacklynhyde""","GameTest.testGamerProfile","Pseudo, âge et auteur des commentaires","Pseudo exact, âge au format numérique suivi de « ans », liste non vide et tous les auteurs égaux à jacklynhyde.","VÉRIFIÉ",""
+"2","6.1","Relire ses tests","TP.md:1000","- **Consigne** : Relire toutes les classes du package `tests` et vérifier qu'elles respectent les règles du POM
+
+Dans les tests :
+- aucun `By`, `findElement`, `WebDriverWait`, `ExpectedConditions` ni `Thread.sleep`
+- aucune URL écrite en dur, sauf dans les pages
+- aucune assertion sur un élément technique (sélecteur, attribut HTML) : le test ne manipule que des méthodes de pages","selenium.tests / selenium.pages","Aucun sélecteur, driver opérationnel, attente, URL en dur ou manipulation HTML dans les scénarios.","Scénarios et vérifications via les méthodes des pages. La configuration personnelle ne dépend plus de correction.","VÉRIFIÉ",""
+"2","6.2","Supprimer le code du jour 1","TP.md:1011","- **Consigne** : Vérifier que chaque test du jour 1 a son équivalent dans le package `tests`, puis supprimer les anciennes classes
+- Lancer tous les tests avec `mvn test` : ils doivent tous passer","Package selenium.tests, matrice J1/J2","Équivalents POM pour tous les tests J1, enlever les anciennes classes personnelles après preuve, lancer la suite.","Tous les scénarios J1 ont un équivalent. Aucune ancienne classe personnelle n’était présente à supprimer.","VÉRIFIÉ",""
+"2","7.1","Recherche paramétrée","TP.md:1024","- **Consigne** : Créer un test `testSearchResultsCount()` dans `SearchTest`, exécuté une fois par ligne du tableau ci-dessous
+
+| Recherche | Nombre de résultats |
+|-----------|---------------------|
+| `craft`   | 4                   |
+| `pok`     | 2                   |
+| `fps`     | 4                   |
+| `rpg`     | 5                   |
+| `zzz`     | 0                   |
+
+Un seul test, une seule méthode : renseignez-vous sur `@ParameterizedTest` de JUnit 5.","SearchTest.testSearchResultsCount","Une méthode, cinq entrées du TP","@ParameterizedTest, tailles exactes craft 4, pok 2, fps 4, rpg 5, zzz 0.","VÉRIFIÉ",""
+"2","7.2","Une base dédiée aux tests","TP.md:1040","Les tests qui suivent créent des jeux. Chaque jeu créé ajoute une carte à la liste des jeux et finit par faire échouer `GameListTest` (nombre de pages, nombre de jeux sur la dernière page). Et des tests ne doivent jamais tourner sur la base de développement.
+
+Le projet est déjà prêt pour cela :
+- `src/test/resources/application-test.properties` fait pointer l'application sur une base `db_momentjeux_test`, sur le port `8082`
+- `BaseTest` démarre l'application avec ce profil (`@SpringBootTest` et `@ActiveProfiles(""test"")`) : elle démarre une seule fois, au lancement de la suite
+- `make db-test` supprime la base de test, la recrée et y importe `db_moment-jeux.sql`
+
+- **Consigne** : Lire ces trois éléments et vérifier, au lancement de la suite, que le log de Spring affiche le profil `test`
+- **Consigne** : Créer une classe `TestData` dans un nouveau package `data`, avec une méthode `deleteGame(String slug)` qui supprime un jeu et son image téléversée s'il en a une
+
+Règles à respecter à partir de maintenant :
+- avant de lancer la suite, la base de test est remise à zéro avec `make db-test`
+- un test qui crée un jeu le supprime à la fin, **même s'il échoue**
+- les paramètres de connexion à la base ne sont écrits qu'à un seul endroit : `TestData` les lit dans `application-test.properties`
+
+La suppression d'un jeu doit respecter les clés étrangères : regardez dans `db_moment-jeux.sql` quelles tables font référence à la table `game`.","TestData.deleteGame, BaseTest, application-test.properties, Makefile","Profil test, DB dédiée, reset, clés étrangères, jeux et images supprimés même sur échec.","Le profil test a démarré sur 8082. JDBC vérifié, nettoyage avant mutation, transaction jeux et dépendances, restauration de l’état de modération. Empreintes avant/après identiques pour chaque recette et après quatre échecs provoqués dans une copie temporaire.","VÉRIFIÉ",""
+"2","7.3","Créer un jeu","TP.md:1061","- **Consigne** : Créer un test `testCreateGame()` dans `NewGameTest`
+
+Ce que doit faire le test :
+- Se connecter avec `admin` et remplir entièrement le formulaire d'ajout de jeu, avec un nom unique
+- Vérifier qu'on arrive sur la fiche du jeu avec le message ""Jeu créé avec succès !""
+- Vérifier que le nom, l'éditeur, le genre, la date de sortie et les plateformes affichés sont ceux saisis","NewGameTest.testCreateGame","Créer un jeu complet et vérifier sa fiche","Fiche et confirmation exactes, nom unique, éditeur, genre, date, PC et Switch. Jeu nettoyé.","VÉRIFIÉ",""
+"2","7.4","Retrouver le jeu créé","TP.md:1072","- **Consigne** : Créer un test `testCreatedGameIsSearchable()` dans `NewGameTest`
+
+Ce que doit faire le test :
+- Créer un jeu comme dans l'exercice précédent
+- Le rechercher avec la barre de recherche et vérifier qu'il apparaît dans les résultats
+- Cliquer dessus et vérifier qu'on arrive sur sa fiche","NewGameTest.testCreatedGameIsSearchable","Retrouver sa propre création","Résultat contenant le nom unique créé pour ce test, navigation par clic, fiche et nom exacts.","VÉRIFIÉ",""
+"2","7.5","Téléverser une image","TP.md:1083","- **Consigne** : Créer un test `testUploadGameImage()` dans `NewGameTest`
+
+Ce que doit faire le test :
+- Créer un jeu, puis cliquer sur l'icône de téléversement à côté de son nom
+- Envoyer une image placée dans `src/test/resources`
+- Vérifier le message ""Image téléversée avec succès !""
+- Vérifier que l'image affichée sur la fiche du jeu est bien celle téléversée
+
+`uploadImage()` de `UploadImagePage` attend un `Path` : passez-lui le chemin de l'image placée dans `src/test/resources`, par exemple `Path.of(""src/test/resources/images/cover.jpg"")`.","NewGameTest.testUploadGameImage","Image du jeu et message de réussite","Fichier de test envoyé, confirmation exacte, nom du jeu, chemin d’upload attendu et image chargée. Fichier et jeu nettoyés.","VÉRIFIÉ",""
+"2","7.6","Du commentaire à la modération","TP.md:1097","- **Consigne** : Créer un test `testReviewIsModerated()` dans `ModerationTest`
+
+La fiche d'un jeu n'affiche que les commentaires déjà modérés. Un commentaire en attente n'est visible que sur la page d'accueil : par son auteur, et par les modérateurs.
+
+Ce que doit faire le test :
+- Se connecter avec `jacklynhyde` et ajouter sur ""Portal 2"" un commentaire dont la description est unique
+- Sur la page d'accueil, vérifier que ce commentaire apparaît en premier, avec la mention ""En attente de moderation""
+- Vérifier qu'il n'apparaît pas sur la fiche de ""Portal 2""
+- Se déconnecter, puis se connecter avec `admin`
+- Sur la page d'accueil, vérifier que ce commentaire apparaît en premier, et l'accepter
+- Ouvrir la fiche de ""Portal 2"" et vérifier que le commentaire y apparaît en premier, avec la mention ""Modéré par admin""","ModerationTest.testReviewIsModerated","Suivre l’avis unique d’en attente à publié","Premier avis en attente visible par l’auteur à l’accueil, absent sur la fiche, premier avis visible pour l’admin, puis premier avis sur Portal 2 avec « Modéré par admin ». Avis nettoyé.","VÉRIFIÉ",""
+"2","7.7","Commentaires modérés","TP.md:1113","- **Consigne** : Créer un test `testFilterModeratedReviews()` dans `ModerationTest`
+
+Ce que doit faire le test :
+- Se connecter avec `admin` et afficher uniquement les commentaires ""Modérés""
+- Vérifier que tous les commentaires affichés portent la mention ""Modéré par""
+- Afficher les commentaires ""À modérer"" et vérifier qu'aucun ne porte cette mention","ModerationTest.testFilterModeratedReviews","Filtrer par état de modération","Deux listes non vides et une mention par carte, toutes modérées dans la première vue et aucune dans la deuxième.","VÉRIFIÉ",""
+"2","7.8","Trier les commentaires par note","TP.md:1124","- **Consigne** : Créer une classe `HomeTest` et un test `testSortReviewsByRating()`
+
+Ce que doit faire le test :
+- Se connecter avec `admin` et trier les commentaires par note décroissante
+- Vérifier que les notes affichées sont bien dans l'ordre décroissant
+- Trier par note croissante et faire la même vérification","HomeTest.testSortReviewsByRating","Tri des notes dans les deux sens","Plus d’une note dans chaque vue et comparaison à la liste triée dans le sens demandé.","VÉRIFIÉ",""
+"2","7.9","Le fil d'Ariane","TP.md:1135","- **Consigne** : Créer un test `testBreadcrumb()` dans `GameTest`
+
+Ce que doit faire le test :
+- Ouvrir la fiche de ""Elden Ring""
+- Vérifier que le dernier élément du fil d'Ariane est ""Les commentaires"", et que celui qui le précède est ""Elden Ring""
+- Cliquer sur ""Les jeux"" et vérifier qu'on arrive sur la liste des jeux
+- Cliquer sur ""Accueil"" et vérifier qu'on arrive sur la page d'accueil","GameTest.testBreadcrumb","Fil d’Ariane d’Elden Ring","Avant-dernier « Elden Ring », dernier « Les commentaires », navigation vers catalogue puis accueil.","VÉRIFIÉ",""
+"2","7.10","Les commentaires d'un jeu","TP.md:1147","- **Consigne** : Créer un test `testGameReviewsPagination()` dans `GameTest`
+
+Ce que doit faire le test :
+- Ouvrir la fiche de ""Minecraft""
+- Vérifier que 6 commentaires sont affichés et que la pagination indique plusieurs pages
+- Aller à la page suivante et vérifier que la pagination indique la page 2
+- Vérifier qu'on est toujours sur la fiche de ""Minecraft""","GameTest.testGameReviewsPagination","Pagination des avis de Minecraft","Six avis, plusieurs pages, suivante et page 2, titre Minecraft conservé.","VÉRIFIÉ",""
+"2","7.11","Les avis les mieux notés","TP.md:1159","- **Consigne** : Créer un test `testBestReviewLink()` dans `FooterTest`
+
+Ce que doit faire le test :
+- Se connecter et cliquer sur le premier lien de ""Les avis les mieux notés""
+- Sur le nouvel onglet, vérifier que l'URL se termine par `#game-reviews`
+- Vérifier que le nom du jeu affiché correspond au lien cliqué","FooterTest.testBestReviewLink","Ouvrir un avis bien noté","Nouvel onglet, ancre des avis et nom du jeu égal au lien.","VÉRIFIÉ",""
+"3","1.1","Les dépendances","TP.md:1185","- **Consigne** : Ajouter dans le `pom.xml` les deux dépendances : `allure-junit5` et `aspectjweaver`
+
+La version d'AspectJ ne doit pas être écrite : elle est fournie par Spring Boot.","pom.xml","Deux dépendances test, version AspectJ gérée par Spring Boot.","allure-junit5 2.35.6 et aspectjweaver géré par le parent. Génération de résultats vérifiée.","VÉRIFIÉ",""
+"3","1.2","Configurer Surefire","TP.md:1193","- **Consigne** : Ajouter le plugin `maven-surefire-plugin` pour :
+  - charger l'agent AspectJ au lancement des tests
+  - écrire les résultats dans `target/allure-results`
+
+Attention, le chemin du `-javaagent` doit tenir sur une seule ligne dans le `pom.xml`","pom.xml / META-INF/aop.xml","ArgLine agent sur une ligne, résultats target/allure-results.","Agent actif et 48 résultats avec étapes pour chaque recette.","VÉRIFIÉ",""
+"3","1.3","Le plugin Allure","TP.md:1203","- **Consigne** : Ajouter le plugin `allure-maven`, qui fournit la commande `mvn allure:report`","pom.xml","Plugin Maven et allure:report.","Plugin 3.1.0, rapport 2.46.1.","VÉRIFIÉ",""
+"3","1.4","Premier rapport","TP.md:1209","- **Consigne** : Lancer `mvn clean test` et vérifier que le dossier `target/allure-results` contient bien des fichiers
+- **Consigne** : Générer le rapport avec `make allure-report` et consulter le rapport publié sur [GitHub Pages](https://loxime.github.io/hesias_4SEL/)
+- **Consigne** : Compléter le `.gitignore`, les résultats d'Allure ne doivent pas être versionnés
+
+Faites un tour dans le rapport : la page d'accueil, les onglets Suites et Graphs, et le détail d'un test.","Makefile / .gitignore / Allure","Suite, génération et consultation des onglets du rapport public.","Résultats et rapports statiques local et public à 48 cas vérifiés. Consulter l’accueil, Suites, Graphs et le détail du prochain rapport publié.","MANUEL","Consulter le prochain rapport publié sur GitHub Pages."
+"3","2.1","Les fonctionnalités","TP.md:1222","- **Consigne** : Annoter chaque classe de test avec `@Feature`
+
+| Classe                          | `@Feature`           |
+|---------------------------------|----------------------|
+| `LoginTest`                     | ""Connexion""          |
+| `RegisterTest`                  | ""Inscription""        |
+| `HomeTest`                      | ""Page d'accueil""     |
+| `SearchTest`                    | ""Recherche""          |
+| `FooterTest`                    | ""Footer""             |
+| `GameListTest`, `GameTest`      | ""Catalogue des jeux"" |
+| `NewGameTest`                   | ""Ajout d'un jeu""     |
+| `ReviewTest`                    | ""Commentaires""       |
+| `ModerationTest`                | ""Modération""         |","Dix classes de test","@Feature conforme au tableau.","Les 48 résultats portent l’une des neuf Features du TP.","VÉRIFIÉ",""
+"3","2.2","Stories, descriptions et criticité","TP.md:1240","- **Consigne** : Annoter chaque test de `LoginTest` et `ReviewTest` avec `@Story`, `@Description` et `@Severity`
+
+La story s'écrit du point de vue de l'utilisateur : ""Un joueur ajoute un commentaire sur un jeu"", pas ""Test du formulaire de commentaire"". Plusieurs tests peuvent avoir la même story. La description, c'est une phrase pour dire ce que vérifie le test.
+
+Pour la criticité, on reprend la grille du cours :
+
+| Niveau     | Quand ?                        | Dans `LoginTest` et `ReviewTest`                              |
+|------------|--------------------------------|---------------------------------------------------------------|
+| `BLOCKER`  | Plus rien n'est utilisable     | Se connecter avec un compte valide                            |
+| `CRITICAL` | Une fonctionnalité principale  | Ajouter un commentaire                                        |
+| `NORMAL`   | Un cas d'erreur ou secondaire  | Mauvais identifiants, note invalide, déconnexion              |
+| `MINOR`    | Un défaut d'affichage          | Le message qui disparaît, lire un commentaire en entier       |
+| `TRIVIAL`  | Un détail de présentation      | Placeholder, type d'un champ, titre de la page                |
+
+Astuce : mettez le niveau le plus courant sur la classe, et ne le précisez sur un test que s'il est différent.","Tous les scénarios","Stories utilisateur, description, criticité, et DisplayName conformément à la mission.","48 résultats avec Story, description, nom et criticité. Les cinq niveaux sont représentés.","VÉRIFIÉ",""
+"3","2.3","Vérifier le rapport","TP.md:1260","- **Consigne** : Régénérer le rapport et aller dans l'onglet Behaviors
+
+Chaque test doit être rangé sous sa fonctionnalité, et sous sa story pour `LoginTest` et `ReviewTest`. Jetez aussi un oeil à la répartition par criticité dans l'onglet Graphs.","Allure Behaviors / Graphs","Vérifier le regroupement par fonctionnalité/story et le graphe de criticité.","Métadonnées vérifiées dans les résultats. Contrôle visuel du prochain rapport GitHub Pages à faire.","MANUEL","Contrôler visuellement Behaviors et Graphs après publication."
+"3","3.1","Les étapes de la connexion","TP.md:1274","- **Consigne** : Dans `LoginPage`, annoter avec `@Step` les méthodes `open()`, `loginAs()`, `loginWithEnter()` et `loginExpectingError()`
+
+Les libellés sont en français, et vous pouvez y mettre les paramètres de la méthode entre accolades, par exemple `@Step(""Se connecter avec \""{login}\"""")`.
+
+Dans le détail d'un test de connexion, chaque action doit maintenant apparaitre comme une étape. Si rien ne s'affiche, revoyez la config d'AspectJ de la partie 1.","LoginPage.open / loginAs / loginWithEnter / loginExpectingError","Les quatre actions de connexion apparaissent en étapes françaises.","Annotations conservées et étapes de connexion présentes dans les résultats.","VÉRIFIÉ",""
+"3","3.2","Les données sensibles","TP.md:1284","- **Consigne** : Dans le rapport, ouvrir l'étape ""Se connecter"" et regarder ses paramètres
+
+Le mot de passe est en clair... Un rapport peut circuler, même sur une base de test on ne laisse pas trainer un mot de passe.
+
+- **Consigne** : Masquer le mot de passe dans les trois méthodes de connexion, et vérifier dans le rapport qu'il n'est plus visible","LoginPage / BasePage / CI","Mot de passe masqué dans les actions et vérification du rapport.","Paramètres sensibles masqués dans les résultats inspectés. Le workflow garde son filtrage public.","VÉRIFIÉ",""
+"3","3.3","Les étapes d'un commentaire","TP.md:1294","- **Consigne** : Dans `GamePage`, annoter avec `@Step` les méthodes `open()`, `openReviewForm()` et `addReview()`
+- **Consigne** : Ouvrir le détail de `testAddReview()` dans le rapport : on doit pouvoir comprendre le scénario juste en lisant les étapes, sans regarder le code
+
+Sinon, retravaillez vos libellés.","GamePage / ReviewTest.testAddReview","Étapes d’ouverture du jeu et du formulaire, soumission et scénario lisible.","Étapes métier et vérification de confirmation présentes dans les résultats.","VÉRIFIÉ",""
+"3","4.1","La capture d'écran","TP.md:1306","- **Consigne** : Dans `BaseTest`, ajouter une capture d'écran au rapport quand un test échoue
+
+La capture doit être prise avant que le navigateur soit fermé, donc pas dans le `@AfterEach`.","BaseTest.screenshotOnFailure","Capture avant fermeture du navigateur en cas d’échec.","Callback avant AfterEach avec capture PNG confirmée sur échecs de diagnostic.","VÉRIFIÉ",""
+"3","4.2","Provoquer un échec","TP.md:1314","- **Consigne** : Faire échouer temporairement deux tests, de deux façons différentes :
+  - une assertion fausse (un mauvais texte attendu par exemple)
+  - un sélecteur qui ne trouve rien (modifiez un `By` dans une page)
+
+Dans le rapport, vérifiez que les deux tests ont bien leur capture d'écran, et qu'un test qui passe n'en a pas. Pensez à remettre les tests en état après !","Copie temporaire : LoginTest et SearchTest","Deux types d’échec avec capture, réussite sans capture, restauration.","Assertion fausse et sélecteur invalide ont chacun une capture. Le test de connexion par e-mail réussi n’en a pas. Modifications confinées à la copie temporaire.","VÉRIFIÉ",""
+"3","5.1","Le mode headless","TP.md:1330","- **Consigne** : Modifier `BaseTest` pour que Chrome démarre en mode headless quand la variable d'environnement `HEADLESS` vaut `true`
+
+Lancez toute la suite en headless depuis votre machine, elle doit passer entièrement. Un problème se corrige beaucoup plus vite en local qu'en CI !","BaseTest / HEADLESS","Suite entière en mode headless.","Deux recettes locales avec HEADLESS=true et Java 25.","VÉRIFIÉ",""
+"3","5.2","Le dépôt GitHub","TP.md:1338","- **Consigne** : Pousser le projet sur un dépôt GitHub personnel **public**
+
+GitHub Pages n'est gratuit que sur un dépôt public. Vérifiez au passage que le dossier `target` n'est pas versionné.","Git / .gitignore","Dépôt personnel public, aucun target versionné.","Remote de push personnel présent et aucun target versionné. Visibilité et push à confirmer sur GitHub.","MANUEL","Vérifier la visibilité publique du dépôt et pousser uniquement après validation."
+"3","5.3","Le workflow","TP.md:1346","- **Consigne** : Créer le workflow `.github/workflows/tests-selenium.yml`, qui se lance à chaque push sur `main` et à la main depuis l'onglet Actions
+- **Consigne** : Le workflow récupère le code, installe Java 25 et Chrome, démarre la base de test, puis lance les tests en headless
+
+Pas besoin de démarrer l'appli, ce sont vos tests qui la démarrent (`@SpringBootTest` dans `BaseTest`). Il faut juste la base de test, ajoutez cette étape avant le lancement des tests :
+
+```yaml
+      - name: Démarrer la base de test
+        run: |
+          make up
+          make db-test
+```
+
+Poussez, et suivez l'exécution dans l'onglet Actions jusqu'à ce qu'elle passe au vert.",".github/workflows/tests-selenium.yml","Push main et déclenchement manuel, Java 25, Chrome, reset test et suite headless.","Workflow conservé, mêmes sélecteur de tests, profil et préparation de base en local. Exécution distante du nouveau code après autorisation de push.","MANUEL","Valider le run GitHub Actions du code final après push autorisé."
+"3","5.4","Publier le rapport","TP.md:1364","- **Consigne** : Autoriser le workflow à écrire dans le dépôt, avant de publier quoi que ce soit
+- **Consigne** : Compléter le workflow pour générer le rapport Allure et le publier sur la branche `gh-pages`, même quand des tests échouent
+- **Consigne** : Une fois la première exécution terminée, configurer GitHub Pages sur la branche `gh-pages`
+
+Ne créez pas la branche `gh-pages` vous même, c'est le workflow qui la crée au premier déploiement. Le rapport doit être accessible à l'adresse `https://<compte>.github.io/<dépôt>/`.","Workflow / gh-pages","Publier même en cas d’échec, droits et GitHub Pages.","Le filtrage a été reproduit localement et le rapport public contient bien 48 cas distincts. Vérifier la première publication des 48 résultats après push approuvé.","MANUEL","Vérifier le nouveau déploiement GitHub Pages."
+"3","5.5","Un échec en ligne","TP.md:1374","- **Consigne** : Faire échouer volontairement un test, puis pousser
+
+Vérifiez que :
+- le workflow est rouge
+- le rapport est quand même publié, avec la capture d'écran du test en échec
+- le graphique Trend affiche plusieurs exécutions
+
+Pensez à remettre le test en état après !","LoginTest / workflow / GitHub Pages","Workflow rouge avec capture publiée et historique Trend, puis restauration.","Suspendu. Assertion d’origine restaurée pour la suite fonctionnelle.","SUSPENDU","Reprendre l’échec en ligne séparément après validation de la suite."

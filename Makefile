@@ -42,8 +42,10 @@ db-test:
 	$(DC) exec -T mariadb mariadb -uroot -proot -e "DROP DATABASE IF EXISTS db_momentjeux_test; CREATE DATABASE db_momentjeux_test"
 	$(DC) exec -T mariadb mariadb -uroot -proot --init-command="SET FOREIGN_KEY_CHECKS=0" db_momentjeux_test < db_moment-jeux.sql
 
-test:
-	$(DC) run --rm selenium-tests
+.PHONY: test
+test: up
+	$(MAKE) db-test
+	./mvnw -B -ntp clean test '-Dtest=fr.kevin.moment_jeux.selenium.tests.*Test'
 
 .PHONY: allure-report
 allure-report:

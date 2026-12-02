@@ -61,7 +61,6 @@ public class NewGamePage extends AuthenticatedPage {
     public List<String> displayedPlatforms() {
         String value = waitVisible(By.cssSelector("[data-multiple-select-input='platforms']"))
                 .getDomProperty("value");
-        assert value != null;
         return Arrays.stream(value.split("\\|"))
                 .map(String::strip)
                 .filter(platform -> !platform.isEmpty())
@@ -77,10 +76,20 @@ public class NewGamePage extends AuthenticatedPage {
     }
 
     @Step("Envoyer le formulaire d’ajout de jeu")
-    public void submit() {
+    public GamePage submit() {
         WebElement button = waitClickable(By.cssSelector("form#gameDto button[type='submit']"));
         scrollToCenter(button);
         button.click();
+        return new GamePage(driver);
+    }
+
+    @Step("Choisir le modèle économique « {model} »")
+    public void selectBusinessModel(String model) {
+        select(By.name("businessModel")).selectByVisibleText(model);
+    }
+
+    public boolean isAccessDenied() {
+        return getText(By.tagName("body")).contains("403");
     }
 
     public String platformError() {

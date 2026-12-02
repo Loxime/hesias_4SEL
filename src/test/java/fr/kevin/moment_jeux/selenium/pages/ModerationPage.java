@@ -3,12 +3,19 @@ package fr.kevin.moment_jeux.selenium.pages;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+
+import java.net.URI;
+import java.util.List;
 import org.openqa.selenium.support.ui.Select;
 
 import java.util.Objects;
 
 public class ModerationPage extends AuthenticatedPage {
     private static final By REVIEW_CARDS = By.cssSelector(".main-review-card");
+    private static final By FILTER = By.cssSelector("select.sortable-select");
+    private static final By ACCEPT = By.cssSelector("a[title='Accepter']");
 
     public ModerationPage(WebDriver driver) {
         super(driver);
@@ -16,11 +23,20 @@ public class ModerationPage extends AuthenticatedPage {
 
     @Step("Afficher les avis en attente de modération")
     public void showPendingReviews() {
-        Select filter = new Select(waitClickable(By.cssSelector("select.sortable-select")));
+        filterReviews("À modérer");
+    }
+
+    @Step("Afficher les avis modérés")
+    public void showModeratedReviews() {
+        filterReviews("Modérés");
+    }
+
+    private void filterReviews(String optionText) {
+        Select filter = new Select(waitClickable(FILTER));
         String filterUrl = filter.getOptions().stream()
-                .filter(option -> option.getText().equals("À modérer"))
+                .filter(option -> option.getText().equals(optionText))
                 .findFirst().orElseThrow().getDomAttribute("data-filter-url");
-        filter.selectByVisibleText("À modérer");
+        filter.selectByVisibleText(optionText);
         waitForUrl(Objects.requireNonNull(filterUrl, "Missing pending reviews URL"));
     }
 
@@ -33,4 +49,41 @@ public class ModerationPage extends AuthenticatedPage {
         waitVisible(REVIEW_CARDS).findElement(By.cssSelector("a[title='Refuser']")).click();
     }
 
+    public boolean isModerationFilterPresent() {
+        return isPresent(FILTER);
+    }
+
+    public boolean isExportLinkPresent() {
+        return isPresent(By.partialLinkText("Télécharger export Excel"));
+    }
+
+    public List<String> getReviewModerations() {
+        return getTexts(By.cssSelector(".main-review-card figcaption"));
+    }
+
+    public String getFirstReviewExcerpt() {
+        return firstReview().findElement(By.cssSelector("p.review-description:not(.user-text)")).getText();
+    }
+
+    public String getFirstReviewModeration() {
+        return firstReview().findElement(By.tagName("figcaption")).getText();
+    }
+
+    public long firstReviewId() {
+        String href = firstReview().findElement(ACCEPT).getDomProperty("href");
+        String[] parts = URI.create(href).getPath().split("/");
+        return Long.parseLong(parts[parts.length - 2]);
+    }
+
+    @Step("Accepter le premier avis affiché")
+    public void acceptFirstReview() {
+        WebElement button = firstReview().findElement(ACCEPT);
+        scrollToCenter(button);
+        button.click();
+        wait.until(ExpectedConditions.stalenessOf(button));
+    }
+
+    private WebElement firstReview() {
+        return waitVisible(REVIEW_CARDS);
+    }
 }

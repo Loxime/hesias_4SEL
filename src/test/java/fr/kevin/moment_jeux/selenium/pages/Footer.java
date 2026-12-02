@@ -4,6 +4,7 @@ import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.interactions.Actions;
 
 import java.util.List;
 import java.util.Set;
@@ -20,7 +21,7 @@ public class Footer extends BasePage {
 
     @Step("Afficher les classements du pied de page")
     public Footer scrollTo() {
-        scrollToCenter(waitVisible(FOOTER));
+        new Actions(driver).scrollToElement(waitVisible(By.cssSelector(".footer-top-genres h2"))).perform();
         return this;
     }
 
@@ -54,6 +55,16 @@ public class Footer extends BasePage {
     public GameListPage openTopGenre(int index) {
         openLink(TOP_GENRES, index);
         return new GameListPage(driver);
+    }
+
+    public String getBestReviewGameName(int index) {
+        return links(BEST_REVIEWS).get(index).getText();
+    }
+
+    @Step("Ouvrir le jeu d’un avis parmi les mieux notés")
+    public GamePage openBestReview(int index) {
+        openLink(BEST_REVIEWS, index);
+        return new GamePage(driver);
     }
 
     private List<WebElement> links(By locator) {
