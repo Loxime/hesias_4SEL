@@ -7,7 +7,7 @@ public class GamePage extends BasePage {
         super(driver);
     }
 
-    public void open() {
-        goTo("/jeu");
+    public String getName() {
+        return getPageTitle();
     }
 }

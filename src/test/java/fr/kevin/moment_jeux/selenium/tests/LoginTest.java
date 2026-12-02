@@ -1,95 +1,83 @@
 package fr.kevin.moment_jeux.selenium.tests;
 
-import fr.kevin.moment_jeux.selenium.pages.GamePage;
+import fr.kevin.moment_jeux.selenium.pages.GameListPage;
 import fr.kevin.moment_jeux.selenium.pages.HomePage;
 import fr.kevin.moment_jeux.selenium.pages.LoginPage;
 import fr.kevin.moment_jeux.selenium.pages.RegisterPage;
-import org.junit.jupiter.api.BeforeEach;
+import io.qameta.allure.*;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Feature("Connexion")
 public class LoginTest extends BaseTest {
-    private LoginPage loginPage;
-    private HomePage homePage;
-
-    @BeforeEach
-    void createPages() {
-        loginPage = new LoginPage(driver);
-        homePage = new HomePage(driver);
-    }
 
     @Test
+    @Story("Se connecter avec son pseudo")
+    @Severity(SeverityLevel.BLOCKER)
+    @Description("L'admin se connecte avec son pseudo")
     void testLoginPageIsDisplayed() {
-        loginPage.open();
-        assertEquals("Se connecter", loginPage.title());
+        LoginPage loginPage = new LoginPage(driver).open();
+        assertTrue(loginPage.isDisplayed());
+        assertEquals("Se connecter", loginPage.getPageTitle());
     }
 
     @Test
     void testGamesPageRedirectsToLogin() {
-        new GamePage(driver).open();
-        loginPage.awaitOpen();
-        assertEquals(loginPage.url(), loginPage.currentUrl());
+        new GameListPage(driver).open();
+        assertTrue(new LoginPage(driver).isDisplayed());
     }
 
     @Test
     void testNavigateBackToLogin() {
-        RegisterPage registerPage = new RegisterPage(driver);
-        loginPage.open();
-        registerPage.open();
+        LoginPage loginPage = new LoginPage(driver).open();
+        RegisterPage registerPage = loginPage.goToRegister();
+        assertEquals(registerPage.url(), registerPage.currentUrl());
 
         registerPage.back();
-        assertEquals(loginPage.url(), loginPage.currentUrl());
+        assertTrue(loginPage.isDisplayed());
+
         loginPage.forward();
         assertEquals(registerPage.url(), registerPage.currentUrl());
     }
 
     @Test
     void testLoginFormElements() {
-        loginPage.open();
-
-        assertTrue(loginPage.isUsernameDisplayed());
-        assertEquals("Pseudo ou email", loginPage.usernamePlaceholder());
-        assertEquals("password", loginPage.passwordType());
-        assertTrue(loginPage.heading().contains("Se connecter"));
-        assertTrue(loginPage.isRegisterLinkDisplayed());
+        LoginPage loginPage = new LoginPage(driver).open();
+        assertTrue(loginPage.isDisplayed());
+        assertEquals("Pseudo ou email", loginPage.getUsernamePlaceholder());
+        assertEquals("password", loginPage.getPasswordFieldType());
+        assertTrue(loginPage.getHeading().contains("Se connecter"));
+        assertTrue(loginPage.hasRegisterLink());
     }
 
     @Test
     void testLoginAsGamer() {
-        String nickname = "jacklynhyde";
-        loginPage.login(nickname, "123");
-
-        homePage.awaitOpen();
-        assertEquals("Avis", homePage.title());
-        assertEquals(nickname, homePage.loggedInNickname());
+        HomePage homePage = new LoginPage(driver).open().loginAs("jacklynhyde", "123");
+        assertEquals("Avis", homePage.getPageTitle());
+        assertEquals("jacklynhyde", homePage.getLoggedUserName());
     }
 
     @Test
     void testLoginWithEmail() {
-        loginPage.login("admin@gmail.com", "123");
-        assertEquals("admin", homePage.loggedInNickname());
+        HomePage homePage = new LoginPage(driver).open().loginWithEnter("admin@gmail.com", "123");
+        assertEquals("admin", homePage.getLoggedUserName());
     }
 
     @Test
     void testLoginWithWrongPassword() {
-        loginPage.login("admin", "wrong-password");
-
-        assertEquals("Identifiants sont incorrects !", loginPage.loginError());
+        LoginPage loginPage = new LoginPage(driver).open().loginExpectingError("admin", "wrong-password");
+        assertEquals("Identifiants sont incorrects !", loginPage.getErrorMessage());
         assertTrue(loginPage.currentUrl().contains("error"));
     }
 
     @Test
     void testLogout() {
-        loginPage.login("admin", "123");
-        homePage.logout();
+        LoginPage loginPage = new LoginPage(driver).open().loginAs("admin", "123").logout();
+        assertTrue(loginPage.isDisplayed());
 
-        loginPage.awaitOpen();
-        assertEquals(loginPage.url(), loginPage.currentUrl());
-
-        new GamePage(driver).open();
-        loginPage.awaitOpen();
-        assertEquals(loginPage.url(), loginPage.currentUrl());
+        new GameListPage(driver).open();
+        assertTrue(loginPage.isDisplayed());
     }
 }

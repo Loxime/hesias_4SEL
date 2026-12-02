@@ -1,5 +1,7 @@
 package fr.kevin.moment_jeux.selenium.pages;
 
+import fr.kevin.moment_jeux.correction.utils.TestConfig;
+import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
@@ -12,7 +14,9 @@ import java.time.LocalDate;
 
 public abstract class BasePage {
 
-    protected static final String BASE_URL = "http://localhost:8081";
+    protected static final String BASE_URL = "http://localhost:" + TestConfig.get("server.port");
+    private static final By FLASH_MESSAGE = By.cssSelector(".alert");
+
     protected final WebDriver driver;
     protected final WebDriverWait wait;
 
@@ -53,7 +57,7 @@ public abstract class BasePage {
         wait.until(ExpectedConditions.urlToBe(url));
     }
 
-    public String title() {
+    public String getPageTitle() {
         return driver.getTitle();
     }
 
@@ -67,5 +71,50 @@ public abstract class BasePage {
 
     public void forward() {
         driver.navigate().forward();
+    }
+
+    protected String getText(By locator) {
+        return waitVisible(locator).getText();
+    }
+
+    protected boolean isPresent(By locator) {
+        return !driver.findElements(locator).isEmpty();
+    }
+
+    protected boolean isVisible(By locator) {
+        return driver.findElements(locator).stream().anyMatch(WebElement::isDisplayed);
+    }
+
+    public String getFlashMessage() {
+        return getText(FLASH_MESSAGE);
+    }
+
+    public boolean isFlashMessageGone() {
+        return wait.until(ExpectedConditions.invisibilityOfElementLocated(FLASH_MESSAGE));
+    }
+
+    public String getAlertText() {
+        return waitForAlert().getText();
+    }
+
+    public void acceptAlert() {
+        waitForAlert().accept();
+    }
+
+    public void dismissAlert() {
+        waitForAlert().dismiss();
+    }
+
+    private Alert waitForAlert() {
+        return wait.until(ExpectedConditions.alertIsPresent());
+    }
+
+    public void closeTab() {
+        String current = driver.getWindowHandle();
+        String remaining = driver.getWindowHandles().stream()
+                .filter(handle -> !handle.equals(current))
+                .findFirst().orElseThrow(() -> new IllegalStateException("No other tab is open"));
+        driver.close();
+        driver.switchTo().window(remaining);
     }
 }
