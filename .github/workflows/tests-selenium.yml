@@ -139,8 +139,8 @@ jobs:
               . as $result |
               [.. | objects | .parameters[]? |
                 select((.value | type) == "string" and (.value | length) > 0) |
-                select((.value | length) >= 3 or .mode == "masked" or .mode == "hidden"
-                  or (.name // "" | test("pass|pwd|token|secret|credential"; "i"))) |
+                select(.mode == "masked" or .mode == "hidden"
+                  or (.name // "" | test("pass|pwd|token|secret|credential|email|birthDate"; "i"))) |
                 .value] | unique | sort_by(-length) as $values |
               $result |
               def public_text:
@@ -164,7 +164,8 @@ jobs:
                      "package", "testClass", "testMethod", "tag"] | index($label) != null) |
                     .value |= public_text)
                 else . end |
-                with_entries(if .key == "name" or .key == "description" then .value |= public_text else . end)
+                with_entries(if .key == "name" or .key == "testCaseName" or .key == "description"
+                  then .value |= public_text else . end)
               else . end)
             ' "$result" > "$public_results/${result##*/}"
           done

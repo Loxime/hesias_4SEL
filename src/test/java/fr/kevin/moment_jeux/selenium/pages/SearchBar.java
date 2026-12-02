@@ -1,5 +1,6 @@
 package fr.kevin.moment_jeux.selenium.pages;
 
+import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
@@ -18,6 +19,7 @@ public class SearchBar extends BasePage {
         super(driver);
     }
 
+    @Step("Rechercher « {text} » dans le catalogue")
     public SearchBar search(String text) {
         WebElement input = waitVisible(INPUT);
         input.sendKeys(Keys.ESCAPE);
@@ -41,6 +43,7 @@ public class SearchBar extends BasePage {
         return isVisible(RESULTS);
     }
 
+    @Step("Fermer les suggestions avec Échap")
     public SearchBar close() {
         waitVisible(INPUT).sendKeys(Keys.ESCAPE);
         return this;
@@ -50,6 +53,7 @@ public class SearchBar extends BasePage {
         return waitVisible(INPUT).getDomProperty("value");
     }
 
+    @Step("Ouvrir la fiche de « {name} » depuis les résultats")
     public GamePage openResult(String name) {
         waitVisible(RESULTS).findElements(NAMES).stream()
                 .filter(result -> result.getText().equals(name))

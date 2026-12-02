@@ -16,7 +16,7 @@
 	<description>Moment Jeux 2026</description>
 	<properties>
 		<java.version>25</java.version>
-		<allure.version>2.34.0</allure.version>
+		<allure.version>2.35.6</allure.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -162,7 +162,7 @@
 				<artifactId>allure-maven</artifactId>
 				<version>3.1.0</version>
 				<configuration>
-					<reportVersion>2.39.0</reportVersion>
+					<reportVersion>2.46.1</reportVersion>
 				</configuration>
 			</plugin>
 		</plugins>

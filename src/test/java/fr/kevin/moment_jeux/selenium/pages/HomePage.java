@@ -1,5 +1,6 @@
 package fr.kevin.moment_jeux.selenium.pages;
 
+import io.qameta.allure.Step;
 import org.openqa.selenium.WebDriver;
 
 public class HomePage extends AuthenticatedPage {
@@ -7,6 +8,7 @@ public class HomePage extends AuthenticatedPage {
         super(driver);
     }
 
+    @Step("Ouvrir l’accueil des avis")
     public HomePage open() {
         goTo("/");
         return this;
