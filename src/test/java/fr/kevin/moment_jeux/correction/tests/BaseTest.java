@@ -36,7 +36,8 @@ public abstract class BaseTest {
         options.setExperimentalOption("prefs", Map.of(
             "profile.password_manager_leak_detection", false
         ));
-        if (Boolean.parseBoolean(System.getenv("HEADLESS"))) {
+        boolean headless = Boolean.parseBoolean(System.getenv("HEADLESS"));
+        if (headless) {
             options.addArguments(
                 "--headless=new",
                 "--no-sandbox",
@@ -45,7 +46,9 @@ public abstract class BaseTest {
             );
         }
         driver = new ChromeDriver(options);
-        driver.manage().window().maximize();
+        if (!headless) {
+            driver.manage().window().maximize();
+        }
     }
 
     @AfterEach
