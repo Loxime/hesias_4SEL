@@ -3,6 +3,7 @@ package fr.kevin.moment_jeux.selenium.pages;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import java.util.List;
 
 public abstract class AuthenticatedPage extends BasePage {
     private static final By LOGGED_USER = By.cssSelector("a.logged-user");
@@ -34,5 +35,21 @@ public abstract class AuthenticatedPage extends BasePage {
 
     public Footer getFooter() {
         return new Footer(driver);
+    }
+
+    public List<String> getBreadcrumb() {
+        return getTexts(By.cssSelector(".breadcrumb .breadcrumb-item"));
+    }
+
+    @Step("Ouvrir le catalogue depuis le fil d’Ariane")
+    public GameListPage goToGames() {
+        click(By.cssSelector(".breadcrumb a[href='/jeu']"));
+        return new GameListPage(driver);
+    }
+
+    @Step("Revenir à l’accueil depuis le fil d’Ariane")
+    public HomePage goToHome() {
+        click(By.cssSelector(".breadcrumb a[href='/']"));
+        return new HomePage(driver).awaitOpen();
     }
 }

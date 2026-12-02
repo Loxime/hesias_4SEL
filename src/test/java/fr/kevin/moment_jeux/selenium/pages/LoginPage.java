@@ -84,6 +84,10 @@ public class LoginPage extends BasePage {
         return isVisible(USERNAME) && isVisible(PASSWORD);
     }
 
+    public boolean hasLoginError() {
+        return currentUrl().contains("error");
+    }
+
     public String getErrorMessage() {
         return getText(ERROR);
     }

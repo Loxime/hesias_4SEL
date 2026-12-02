@@ -117,7 +117,7 @@ public class LoginTest extends BaseTest {
         LoginPage loginPage = new LoginPage(driver).open().loginExpectingError("admin", "wrong-password");
         Allure.step("Vérifier le message de refus", () -> {
             assertEquals("Identifiants sont incorrects !", loginPage.getErrorMessage());
-            assertTrue(loginPage.currentUrl().contains("error"));
+            assertTrue(loginPage.hasLoginError());
         });
     }
 

@@ -3,6 +3,10 @@ package fr.kevin.moment_jeux.selenium.pages;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import java.time.Duration;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 
@@ -27,6 +31,10 @@ public class SearchBar extends BasePage {
         return this;
     }
 
+    public int getResultCount() {
+        return waitVisible(RESULTS).findElements(NAMES).size();
+    }
+
     public List<String> getResultNames() {
         return resultTexts(NAMES);
     }
@@ -43,10 +51,20 @@ public class SearchBar extends BasePage {
         return isVisible(RESULTS);
     }
 
+    public boolean remainsWithoutResults() {
+        // Observe through the search debounce interval so an early absence is insufficient.
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(1)).pollingEvery(Duration.ofMillis(100))
+                    .until(browser -> isResultListDisplayed());
+            return false;
+        } catch (TimeoutException noSuggestionAppeared) {
+            return true;
+        }
+    }
+
     @Step("Fermer les suggestions avec Échap")
-    public SearchBar close() {
+    public void close() {
         waitVisible(INPUT).sendKeys(Keys.ESCAPE);
-        return this;
     }
 
     public String getInputValue() {

@@ -1,5 +1,7 @@
 package fr.kevin.moment_jeux.selenium.tests;
 
+import fr.kevin.moment_jeux.selenium.data.TestData;
+
 import fr.kevin.moment_jeux.selenium.pages.LoginPage;
 import fr.kevin.moment_jeux.selenium.pages.RegisterPage;
 import io.qameta.allure.Allure;
@@ -37,7 +39,9 @@ public class RegisterTest extends BaseTest {
     @Severity(SeverityLevel.CRITICAL)
     void testRegisterNewGamer() {
         String nickname = "gamer-" + UUID.randomUUID().toString().substring(0, 18);
-        LoginPage loginPage = registerPage.fillForm(nickname, nickname + "@example.com", BIRTH_DATE, PASSWORD)
+        String email = nickname + "@example.com";
+        cleanUpWith(() -> TestData.deleteAccount(nickname, email));
+        LoginPage loginPage = registerPage.fillForm(nickname, email, BIRTH_DATE, PASSWORD)
                 .submit();
         Allure.step("Vérifier la confirmation et la connexion avec le nouveau compte", () -> {
             assertTrue(loginPage.isDisplayed());

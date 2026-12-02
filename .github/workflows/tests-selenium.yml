@@ -137,6 +137,10 @@ jobs:
                   trace: ([$lines[] | select(test("^\\s*at (?:fr\\.kevin\\.moment_jeux|java|org\\.(?:junit|opentest4j|springframework|openqa\\.selenium))\\.[A-Za-z0-9_$.<>]+\\((?:[A-Za-z0-9_$]+\\.java:[0-9]+|Native Method|Unknown Source)\\)\\r?$"))] | join("\n"))
                 };
               . as $result |
+              # Allure regroupe les invocations d’une même méthode sans paramètre distinct.
+              # Seul le numéro d’invocation JUnit est conservé dans le rapport public.
+              ([$result.parameters[]? | select(.name == "UniqueId") | .value |
+                capture("\\[test-template-invocation:#(?<index>[1-9][0-9]*)\\]$").index][0]) as $invocation |
               [.. | objects | .parameters[]? |
                 select((.value | type) == "string" and (.value | length) > 0) |
                 select(.mode == "masked" or .mode == "hidden"
@@ -166,7 +170,10 @@ jobs:
                 else . end |
                 with_entries(if .key == "name" or .key == "testCaseName" or .key == "description"
                   then .value |= public_text else . end)
-              else . end)
+              else . end) |
+              if $invocation == null then .
+              else .parameters = [{name: "Cas", value: $invocation, mode: "hidden"}]
+              end
             ' "$result" > "$public_results/${result##*/}"
           done
           ./mvnw -B -ntp -Dallure.results.directory=allure-public-results \

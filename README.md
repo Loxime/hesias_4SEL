@@ -84,6 +84,20 @@ Voici deux comptes :
 
 ### Commandes utiles
 
+Pour lancer la suite Selenium personnelle sous WSL2, sélectionne un JDK 25 avec
+`JAVA_HOME` et lance `make test`. La commande démarre MariaDB, recrée
+`db_momentjeux_test` puis lance les tests. Spring démarre l’application sur le
+port 8082 avec le profil `test`.
+
+Chrome s’ouvre par défaut. Utilise `HEADLESS=true make test` pour lancer les
+mêmes scénarios sans fenêtre. Si Chrome ou ChromeDriver se trouvent hors des
+emplacements détectés par Selenium, indique le binaire avec
+`SELENIUM_CHROME_BINARY` et le pilote avec la propriété Java
+`webdriver.chrome.driver`.
+
+`make allure-report` génère le rapport statique après les tests. Le rapport
+public est consultable sur GitHub Pages.
+
 | Commande       | Rôle                                                  |
 |----------------|-------------------------------------------------------|
 | `make up`      | démarre les conteneurs                                |

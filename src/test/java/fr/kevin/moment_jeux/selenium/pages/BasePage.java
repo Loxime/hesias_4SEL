@@ -1,6 +1,6 @@
 package fr.kevin.moment_jeux.selenium.pages;
 
-import fr.kevin.moment_jeux.correction.utils.TestConfig;
+import fr.kevin.moment_jeux.selenium.data.TestData;
 import io.qameta.allure.Allure;
 import io.qameta.allure.Step;
 import io.qameta.allure.model.Parameter;
@@ -13,11 +13,12 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
+import java.util.List;
 import java.time.LocalDate;
 
 public abstract class BasePage {
 
-    protected static final String BASE_URL = "http://localhost:" + TestConfig.get("server.port");
+    protected static final String BASE_URL = "http://localhost:" + TestData.property("server.port");
     private static final By FLASH_MESSAGE = By.cssSelector(".alert");
 
     protected final WebDriver driver;
@@ -87,6 +88,21 @@ public abstract class BasePage {
     @Step("Revenir à la page suivante dans l’historique")
     public void forward() {
         driver.navigate().forward();
+    }
+
+    protected List<String> getTexts(By locator) {
+        return driver.findElements(locator).stream().map(WebElement::getText).toList();
+    }
+
+    protected void clickAndWaitReload(By locator) {
+        WebElement element = waitClickable(locator);
+        scrollToCenter(element);
+        element.click();
+        wait.until(ExpectedConditions.stalenessOf(element));
+    }
+
+    public String tabId() {
+        return driver.getWindowHandle();
     }
 
     protected String getText(By locator) {

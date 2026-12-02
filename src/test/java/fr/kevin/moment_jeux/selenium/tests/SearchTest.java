@@ -11,6 +11,8 @@ import io.qameta.allure.Story;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
@@ -71,7 +73,8 @@ public class SearchTest extends BaseTest {
     void testSearchTooShort() {
         searchBar.search("w");
         Allure.step("Vérifier qu’aucune suggestion ne s’affiche", () -> {
-            assertFalse(searchBar.isResultListDisplayed());
+            assertEquals("w", searchBar.getInputValue());
+            assertTrue(searchBar.remainsWithoutResults());
         });
     }
 
@@ -94,5 +97,16 @@ public class SearchTest extends BaseTest {
         Allure.step("Vérifier la fiche de Zelda", () -> {
             assertEquals(game, searchBar.search("zelda").openResult(game).getName());
         });
+    }
+
+    @ParameterizedTest
+    @CsvSource({"craft,4", "pok,2", "fps,4", "rpg,5", "zzz,0"})
+    @DisplayName("Compter les suggestions pour cinq recherches")
+    @Story("Un joueur retrouve les jeux correspondant à sa recherche")
+    @Description("Compare le nombre de résultats aux cinq cas du TP.")
+    @Severity(SeverityLevel.NORMAL)
+    void testSearchResultsCount(String query, int expected) {
+        int count = searchBar.search(query).getResultCount();
+        Allure.step("Vérifier le nombre de résultats attendu", () -> assertEquals(expected, count));
     }
 }
