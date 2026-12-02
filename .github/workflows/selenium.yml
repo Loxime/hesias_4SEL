@@ -5,10 +5,6 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
-# Nécessaire pour que GITHUB_TOKEN puisse pousser sur la branche gh-pages
-permissions:
-  contents: write
-
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -36,16 +32,20 @@ jobs:
       - name: Récupérer l'historique Allure
         if: always()
         uses: actions/checkout@v4
-        continue-on-error: true  # gh-pages n'existe pas encore au premier lancement
+        continue-on-error: true
         with: { ref: gh-pages, path: gh-pages }
 
       - name: Générer le rapport
         if: always()
-        run: |
-          if [ -d gh-pages/history ]; then
-            cp -r gh-pages/history target/allure-results/history
-          fi
-          mvn -B allure:report
+        uses: simple-elf/allure-report-action@master
+        with:
+          allure_results: target/allure-results
+          gh_pages: gh-pages
+          allure_history: allure-history
+
+      - name: Nettoyer le .git créé par le conteneur (root)
+        if: always()
+        run: sudo rm -rf allure-history/.git
 
       - name: Déployer sur GitHub Pages
         if: always()
@@ -53,4 +53,4 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
-          publish_dir: target/site/allure-maven-plugin
+          publish_dir: allure-history
