@@ -1,6 +1,9 @@
 package fr.kevin.moment_jeux.selenium.pages;
 
 import fr.kevin.moment_jeux.correction.utils.TestConfig;
+import io.qameta.allure.Allure;
+import io.qameta.allure.Step;
+import io.qameta.allure.model.Parameter;
 import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
@@ -30,6 +33,12 @@ public abstract class BasePage {
         driver.get(BASE_URL + path);
     }
 
+    protected void protectStepParameters() {
+        Allure.getLifecycle().updateStep(step -> step.getParameters().stream()
+                .filter(parameter -> parameter.getMode() == Parameter.Mode.MASKED)
+                .forEach(parameter -> parameter.setValue("[masqué]")));
+    }
+
     protected WebElement waitVisible(By locator) {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
     }
@@ -40,6 +49,11 @@ public abstract class BasePage {
 
     protected void click(By locator) {
         waitClickable(locator).click();
+    }
+
+    protected void scrollToCenter(WebElement element) {
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", element);
     }
 
     protected void type(By locator, String text) {
@@ -65,10 +79,12 @@ public abstract class BasePage {
         return driver.getCurrentUrl();
     }
 
+    @Step("Revenir à la page précédente")
     public void back() {
         driver.navigate().back();
     }
 
+    @Step("Revenir à la page suivante dans l’historique")
     public void forward() {
         driver.navigate().forward();
     }
@@ -97,10 +113,12 @@ public abstract class BasePage {
         return waitForAlert().getText();
     }
 
+    @Step("Confirmer l’action demandée")
     public void acceptAlert() {
         waitForAlert().accept();
     }
 
+    @Step("Annuler l’action demandée")
     public void dismissAlert() {
         waitForAlert().dismiss();
     }
@@ -109,6 +127,7 @@ public abstract class BasePage {
         return wait.until(ExpectedConditions.alertIsPresent());
     }
 
+    @Step("Fermer l’onglet et revenir au site")
     public void closeTab() {
         String current = driver.getWindowHandle();
         String remaining = driver.getWindowHandles().stream()

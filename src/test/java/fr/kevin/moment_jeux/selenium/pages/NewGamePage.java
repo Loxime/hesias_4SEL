@@ -1,7 +1,7 @@
 package fr.kevin.moment_jeux.selenium.pages;
 
+import io.qameta.allure.Step;
 import org.openqa.selenium.By;
-import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.Select;
@@ -20,10 +20,12 @@ public class NewGamePage extends AuthenticatedPage {
         super(driver);
     }
 
+    @Step("Ouvrir le formulaire d’ajout de jeu")
     public void open() {
         goTo("/jeu/nouveau");
     }
 
+    @Step("Choisir le genre « {genre} », la classification « {classification} » et l’éditeur « {publisher} »")
     public void selectFields(String genre, String classification, String publisher) {
         select(GENRE).selectByVisibleText(genre);
         select(CLASSIFICATION).selectByVisibleText(classification);
@@ -42,10 +44,12 @@ public class NewGamePage extends AuthenticatedPage {
         return selectedText(PUBLISHER);
     }
 
+    @Step("Ajouter la plateforme « {platform} »")
     public void selectPlatform(String platform) {
         select(PLATFORMS).selectByVisibleText(platform);
     }
 
+    @Step("Retirer la plateforme « {platform} »")
     public void deselectPlatform(String platform) {
         select(PLATFORMS).deselectByVisibleText(platform);
     }
@@ -65,16 +69,17 @@ public class NewGamePage extends AuthenticatedPage {
                 .toList();
     }
 
+    @Step("Renseigner le nom, la date de sortie et la description du jeu")
     public void fillDetails(String name, LocalDate releaseDate, String description) {
         type(By.name("name"), name);
         setDate(By.name("publishedAt"), releaseDate);
         type(By.name("description"), description);
     }
 
+    @Step("Envoyer le formulaire d’ajout de jeu")
     public void submit() {
         WebElement button = waitClickable(By.cssSelector("form#gameDto button[type='submit']"));
-        ((JavascriptExecutor) driver).executeScript(
-                "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", button);
+        scrollToCenter(button);
         button.click();
     }
 

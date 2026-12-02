@@ -1,7 +1,7 @@
 package fr.kevin.moment_jeux.selenium.pages;
 
+import io.qameta.allure.Step;
 import org.openqa.selenium.By;
-import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 
@@ -18,6 +18,7 @@ public class Footer extends BasePage {
         super(driver);
     }
 
+    @Step("Afficher les classements du pied de page")
     public Footer scrollTo() {
         scrollToCenter(waitVisible(FOOTER));
         return this;
@@ -39,6 +40,7 @@ public class Footer extends BasePage {
         return links(MOST_REVIEWED).get(index).getText();
     }
 
+    @Step("Ouvrir un jeu parmi les plus commentés")
     public GamePage openMostReviewedGame(int index) {
         openLink(MOST_REVIEWED, index);
         return new GamePage(driver);
@@ -48,6 +50,7 @@ public class Footer extends BasePage {
         return links(TOP_GENRES).get(index).getText();
     }
 
+    @Step("Ouvrir le catalogue filtré par un genre populaire")
     public GameListPage openTopGenre(int index) {
         openLink(TOP_GENRES, index);
         return new GameListPage(driver);
@@ -67,8 +70,4 @@ public class Footer extends BasePage {
         driver.switchTo().window(newTab);
     }
 
-    private void scrollToCenter(WebElement element) {
-        ((JavascriptExecutor) driver).executeScript(
-                "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", element);
-    }
 }

@@ -1,5 +1,8 @@
 package fr.kevin.moment_jeux.selenium.pages;
 
+import io.qameta.allure.Param;
+import io.qameta.allure.Step;
+import io.qameta.allure.model.Parameter;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -16,6 +19,7 @@ public class RegisterPage extends BasePage {
         super(driver);
     }
 
+    @Step("Ouvrir la page d’inscription")
     public RegisterPage open() {
         goTo(PATH);
         return this;
@@ -25,7 +29,12 @@ public class RegisterPage extends BasePage {
         return BASE_URL + PATH;
     }
 
-    public RegisterPage fillForm(String nickname, String email, String birthDate, String password) {
+    @Step("Renseigner les informations du nouveau compte")
+    public RegisterPage fillForm(@Param(mode = Parameter.Mode.MASKED) String nickname,
+            @Param(mode = Parameter.Mode.MASKED) String email,
+            @Param(mode = Parameter.Mode.MASKED) String birthDate,
+            @Param(mode = Parameter.Mode.MASKED) String password) {
+        protectStepParameters();
         type(By.name("nickname"), nickname);
         type(By.name("email"), email);
         setDate(By.name("birthedAt"), LocalDate.parse(birthDate));
@@ -33,11 +42,13 @@ public class RegisterPage extends BasePage {
         return this;
     }
 
+    @Step("Envoyer la demande de création de compte")
     public LoginPage submit() {
         click(SUBMIT);
         return new LoginPage(driver).awaitOpen();
     }
 
+    @Step("Soumettre le formulaire pour vérifier les erreurs de saisie")
     public RegisterPage submitExpectingErrors() {
         click(SUBMIT);
         return this;

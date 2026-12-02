@@ -50,4 +50,4 @@ allure-report:
 	./mvnw allure:report
 
 allure-serve:
-	./mvnw allure:serve -Dallure.serve.host=0.0.0.0 -Dallure.serve.port=5050
+	./mvnw allure:serve -Dallure.serve.host=127.0.0.1 -Dallure.serve.port=5050

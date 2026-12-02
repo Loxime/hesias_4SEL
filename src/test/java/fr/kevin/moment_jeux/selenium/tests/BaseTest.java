@@ -1,17 +1,19 @@
 package fr.kevin.moment_jeux.selenium.tests;
 
+import io.qameta.allure.Allure;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
-import io.qameta.allure.*;
-import io.qameta.allure.Feature;
 
-
-
+import java.io.ByteArrayInputStream;
 import java.util.Map;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
@@ -19,6 +21,23 @@ import java.util.Map;
 public abstract class BaseTest {
 
     protected WebDriver driver;
+
+    @RegisterExtension
+    final AfterTestExecutionCallback screenshotOnFailure = context -> {
+        if (context.getExecutionException().isEmpty() || !(driver instanceof TakesScreenshot browser)) {
+            return;
+        }
+        try {
+            byte[] screenshot = browser.getScreenshotAs(OutputType.BYTES);
+            Allure.addAttachment("Capture d’écran au moment de l’échec", "image/png",
+                    new ByteArrayInputStream(screenshot), ".png");
+        } catch (RuntimeException captureFailure) {
+            Throwable testFailure = context.getExecutionException().orElseThrow();
+            if (testFailure != captureFailure) {
+                testFailure.addSuppressed(captureFailure);
+            }
+        }
+    };
 
     @BeforeEach
     public void setUp() {

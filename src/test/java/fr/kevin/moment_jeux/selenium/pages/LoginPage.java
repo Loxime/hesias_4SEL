@@ -1,5 +1,8 @@
 package fr.kevin.moment_jeux.selenium.pages;
 
+import io.qameta.allure.Param;
+import io.qameta.allure.Step;
+import io.qameta.allure.model.Parameter;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
@@ -16,6 +19,7 @@ public class LoginPage extends BasePage {
         super(driver);
     }
 
+    @Step("Ouvrir la page de connexion")
     public LoginPage open() {
         goTo(PATH);
         return this;
@@ -27,19 +31,28 @@ public class LoginPage extends BasePage {
         return this;
     }
 
-    public HomePage loginAs(String username, String password) {
+    @Step("Se connecter avec ses identifiants")
+    public HomePage loginAs(@Param(mode = Parameter.Mode.MASKED) String username,
+            @Param(mode = Parameter.Mode.MASKED) String password) {
+        protectStepParameters();
         fillCredentials(username, password);
         click(SUBMIT);
         return new HomePage(driver).awaitOpen();
     }
 
-    public HomePage loginWithEnter(String username, String password) {
+    @Step("Valider la connexion avec la touche Entrée")
+    public HomePage loginWithEnter(@Param(mode = Parameter.Mode.MASKED) String username,
+            @Param(mode = Parameter.Mode.MASKED) String password) {
+        protectStepParameters();
         fillCredentials(username, password);
         waitVisible(PASSWORD).sendKeys(Keys.ENTER);
         return new HomePage(driver).awaitOpen();
     }
 
-    public LoginPage loginExpectingError(String username, String password) {
+    @Step("Tenter de se connecter avec des identifiants invalides")
+    public LoginPage loginExpectingError(@Param(mode = Parameter.Mode.MASKED) String username,
+            @Param(mode = Parameter.Mode.MASKED) String password) {
+        protectStepParameters();
         fillCredentials(username, password);
         click(SUBMIT);
         return this;
@@ -61,6 +74,7 @@ public class LoginPage extends BasePage {
         return isPresent(REGISTER_LINK);
     }
 
+    @Step("Accéder à l’inscription")
     public RegisterPage goToRegister() {
         click(REGISTER_LINK);
         return new RegisterPage(driver);
