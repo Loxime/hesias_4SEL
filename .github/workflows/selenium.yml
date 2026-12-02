@@ -1,0 +1,52 @@
+name: Tests Selenium
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'maven'
+
+      - uses: browser-actions/setup-chrome@v1
+
+      - name: Démarrer la base de test
+        run: |
+          make up
+          make db-test
+
+      - name: Lancer les tests
+        run: mvn -B test
+        env:
+          HEADLESS: true
+
+      - name: Récupérer l'historique Allure
+        if: always()
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with: { ref: gh-pages, path: gh-pages }
+
+      - name: Générer le rapport
+        if: always()
+        uses: simple-elf/allure-report-action@master
+        with:
+          allure_results: target/allure-results
+          gh_pages: gh-pages
+          allure_history: allure-history
+
+      - name: Déployer sur GitHub Pages
+        if: always()
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: allure-history

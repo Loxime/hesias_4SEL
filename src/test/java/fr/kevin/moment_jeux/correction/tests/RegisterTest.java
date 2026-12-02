@@ -3,12 +3,19 @@ package fr.kevin.moment_jeux.correction.tests;
 import fr.kevin.moment_jeux.correction.pages.LoginPage;
 import fr.kevin.moment_jeux.correction.pages.RegisterPage;
 import fr.kevin.moment_jeux.repository.UserRepository;
+import io.qameta.allure.Description;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Feature("Inscription")
 public class RegisterTest extends BaseTest {
 
     private static final String NICKNAME = "gamer123";
@@ -28,6 +35,8 @@ public class RegisterTest extends BaseTest {
     }
 
     @Test // 3.7
+    @Story("Un utilisateur s'inscrit")
+    @Description("Un utilisateur s'inscrit puis se connecte normalement avec ses identifiants")
     public void testRegisterNewGamer() {
         LoginPage lp = new RegisterPage(driver)
                 .open()
@@ -45,5 +54,31 @@ public class RegisterTest extends BaseTest {
                 .getLoggedUserName();
 
         assertTrue(loggedUser.contains(NICKNAME));
+    }
+
+    @Test
+    @Story("Un utilisateur s'inscrit")
+    @Description("Un utilisateur valide le formulaire sans renseigner les champs")
+    void testRegisterWithEmptyForm() {
+        List<String> errors = new RegisterPage(driver)
+                .open()
+                .submitExpectingErrors()
+                .getErrorMessages();
+
+        assertEquals(4, errors.size());
+        assertTrue(errors.contains("Le pseudo est obligatoire"));
+    }
+
+    @Test
+    @Story("Un utilisateur s'inscrit")
+    @Description("Un utilisateur valide le formulaire avec un pseudo invalide")
+    void testRegisterWithInvalidNickname() {
+        String error = new RegisterPage(driver)
+                .open()
+                .fillForm("é", "invalid@test.fr", "10102000", "123")
+                .submitExpectingErrors()
+                .getNicknameError();
+
+        assertTrue(error.startsWith("Le pseudo doit contenir entre 3 et 30 caractères"));
     }
 }

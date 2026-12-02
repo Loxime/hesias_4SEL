@@ -1360,7 +1360,7 @@ GitHub Pages n'est gratuit que sur un dépôt public. Vérifiez au passage que l
 #### Exercice 5.3 : Le workflow
 
 
-- **Consigne** : Créer le workflow `.github/workflows/tests-selenium.yml`, qui se lance à chaque push sur `main` et à la main depuis l'onglet Actions
+- **Consigne** : Créer le workflow `.github/workflows/selenium.yml`, qui se lance à chaque push sur `main` et à la main depuis l'onglet Actions
 - **Consigne** : Le workflow récupère le code, installe Java 25 et Chrome, démarre la base de test, puis lance les tests en headless
 
 Pas besoin de démarrer l'appli, ce sont vos tests qui la démarrent (`@SpringBootTest` dans `BaseTest`). Il faut juste la base de test, ajoutez cette étape avant le lancement des tests :
