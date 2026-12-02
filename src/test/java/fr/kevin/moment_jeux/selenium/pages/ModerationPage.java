@@ -1,14 +1,12 @@
 package fr.kevin.moment_jeux.selenium.pages;
 
-import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 
 import java.util.Objects;
 
-public class ModerationPage extends BasePage {
+public class ModerationPage extends AuthenticatedPage {
     private static final By REVIEW_CARDS = By.cssSelector(".main-review-card");
 
     public ModerationPage(WebDriver driver) {
@@ -32,15 +30,4 @@ public class ModerationPage extends BasePage {
         waitVisible(REVIEW_CARDS).findElement(By.cssSelector("a[title='Refuser']")).click();
     }
 
-    public String confirmationText() {
-        return confirmation().getText();
-    }
-
-    public void cancelDeletion() {
-        confirmation().dismiss();
-    }
-
-    private Alert confirmation() {
-        return wait.until(ExpectedConditions.alertIsPresent());
-    }
 }

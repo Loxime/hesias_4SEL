@@ -44,3 +44,10 @@ db-test:
 
 test:
 	$(DC) run --rm selenium-tests
+
+.PHONY: allure-report allure-serve
+allure-report:
+	./mvnw allure:report
+
+allure-serve:
+	./mvnw allure:serve -Dallure.serve.host=0.0.0.0 -Dallure.serve.port=5050

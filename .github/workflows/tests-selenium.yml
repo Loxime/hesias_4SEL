@@ -1,0 +1,184 @@
+name: Tests Selenium et rapport Allure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: selenium-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: read
+    outputs:
+      pages_ready: ${{ steps.pages_artifact.outcome == 'success' }}
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+
+      - name: Installer Java 25 Temurin
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Installer Chrome et ChromeDriver
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+          install-chromedriver: true
+
+      - name: Démarrer la base de test
+        run: |
+          make up
+          make db-test
+
+      - name: Exécuter les tests Selenium personnels
+        id: selenium
+        env:
+          HEADLESS: 'true'
+          SE_BROWSER_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: ./mvnw -B -ntp '-Dtest=fr.kevin.moment_jeux.selenium.tests.*Test' test
+
+      - name: Récupérer l’historique Allure
+        id: history
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (steps.selenium.outcome == 'success' || steps.selenium.outcome == 'failure') }}
+        run: |
+          archive="$RUNNER_TEMP/allure-gh-pages"
+          branch=$(git ls-remote --heads origin refs/heads/gh-pages)
+          if [[ -n "$branch" ]]; then
+            git fetch --no-tags origin refs/heads/gh-pages
+            git worktree add --detach "$archive" FETCH_HEAD
+          else
+            git worktree add --detach "$archive" HEAD
+            git -C "$archive" switch --orphan gh-pages
+          fi
+
+          history=.allure/history/report/history
+          mkdir -p "$history"
+          for file in history.json history-trend.json duration-trend.json retry-trend.json categories-trend.json; do
+            if [[ -f "$archive/history/$file" ]]; then
+              jq 'walk(if type == "object" then del(.statusDetails, .reportUrl, .buildUrl) else . end)' \
+                "$archive/history/$file" > "$history/$file"
+            fi
+          done
+
+      - name: Générer le rapport public Allure
+        id: allure
+        if: ${{ !cancelled() && (steps.selenium.outcome == 'success' || steps.selenium.outcome == 'failure') }}
+        env:
+          ALLURE_PUBLIC_SCREENSHOT_SHA256: ${{ vars.ALLURE_PUBLIC_SCREENSHOT_SHA256 }}
+        run: |
+          public_results=target/allure-public-results
+          mkdir -p "$public_results"
+          shopt -s nullglob
+
+          approved_images=()
+          for image in target/allure-results/*-attachment.png target/allure-results/*-attachment.jpg; do
+            name=${image##*/}
+            [[ "$name" =~ ^[0-9a-f-]{36}-attachment\.(png|jpg)$ && -f "$image" && ! -L "$image" ]] || continue
+            hash=$(sha256sum < "$image")
+            hash=${hash%% *}
+            if grep -Fqx -- "$hash" <<< "$ALLURE_PUBLIC_SCREENSHOT_SHA256"; then
+              signature=$(od -An -tx1 -N8 "$image" | tr -d '[:space:]')
+              case "$name:$signature" in
+                *.png:89504e470d0a1a0a|*.jpg:ffd8ff*) ;;
+                *) continue ;;
+              esac
+              cp -- "$image" "$public_results/$name"
+              approved_images+=("$name")
+            fi
+          done
+          approved=$(jq -cn '$ARGS.positional' --args "${approved_images[@]}")
+
+          for result in target/allure-results/*-result.json target/allure-results/*-container.json; do
+            jq --argjson approved "$approved" '
+              def diagnostic:
+                (.trace // "" | split("\n")) as $lines |
+                {
+                  message: ([$lines[] | capture("^(?:Caused by: )?(?<type>(?:java|org|fr)\\.[A-Za-z0-9_$.]+(?:Exception|Error))(?::|$)").type] | unique | join(", ")),
+                  trace: ([$lines[] | select(test("^\\s*at (?:fr\\.kevin\\.moment_jeux|java|org\\.(?:junit|opentest4j|springframework|openqa\\.selenium))\\.[A-Za-z0-9_$.<>]+\\((?:[A-Za-z0-9_$]+\\.java:[0-9]+|Native Method|Unknown Source)\\)\\r?$"))] | join("\n"))
+                };
+              . as $result |
+              [.. | objects | .parameters[]? |
+                select((.value | type) == "string" and (.value | length) > 0) |
+                select((.value | length) >= 3 or .mode == "masked" or .mode == "hidden"
+                  or (.name // "" | test("pass|pwd|token|secret|credential"; "i"))) |
+                .value] | unique | sort_by(-length) as $values |
+              $result |
+              def public_text:
+                if type == "string" then
+                  reduce $values[] as $value (. ; split($value) | join("[retiré]")) |
+                  gsub("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"; "[adresse retirée]") |
+                  gsub("(?im)^.*(?:password|mot de passe|passwd|secret|token|authorization|cookie)\\s*[:=].*$"; "[ligne retirée]") |
+                  gsub("(?:https?://|jdbc:)[^[:space:]<>]+"; "[adresse retirée]")
+                else . end;
+              walk(if type == "object" then
+                del(.parameters, .descriptionHtml, .links, .host, .thread) |
+                if has("statusDetails") then .statusDetails |= diagnostic else . end |
+                if has("attachments") then
+                  .attachments |= map(select(
+                    (.type == "image/png" or .type == "image/jpeg") and
+                    (.source as $source | $approved | index($source) != null)))
+                else . end |
+                if has("labels") then
+                  .labels |= map(select(.name as $label |
+                    ["feature", "story", "epic", "severity", "suite", "parentSuite", "subSuite",
+                     "package", "testClass", "testMethod", "tag"] | index($label) != null) |
+                    .value |= public_text)
+                else . end |
+                with_entries(if .key == "name" or .key == "description" then .value |= public_text else . end)
+              else . end)
+            ' "$result" > "$public_results/${result##*/}"
+          done
+          ./mvnw -B -ntp -Dallure.results.directory=allure-public-results \
+            -Dallure.report.directory=target/allure-public-report allure:report
+          test -s target/allure-public-report/index.html
+
+      - name: Archiver le rapport dans gh-pages
+        id: archive
+        if: ${{ !cancelled() && steps.history.outcome == 'success' && steps.allure.outcome == 'success' }}
+        run: |
+          archive="$RUNNER_TEMP/allure-gh-pages"
+          rsync -a --delete --exclude=.git target/allure-public-report/ "$archive/"
+          git -C "$archive" add -A
+          if ! git -C "$archive" diff --cached --quiet; then
+            git -C "$archive" -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Rapport Allure #${GITHUB_RUN_NUMBER}"
+          fi
+          git -C "$archive" push origin HEAD:refs/heads/gh-pages
+
+      - name: Configurer GitHub Pages
+        id: pages
+        if: ${{ !cancelled() && steps.archive.outcome == 'success' }}
+        uses: actions/configure-pages@v5
+
+      - name: Préparer l’artefact GitHub Pages
+        id: pages_artifact
+        if: ${{ !cancelled() && steps.pages.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: target/allure-public-report
+
+  deploy:
+    needs: test
+    if: ${{ !cancelled() && needs.test.outputs.pages_ready == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Déployer le rapport sur GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,14 +1,16 @@
 package fr.kevin.moment_jeux.selenium.pages;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.Select;
 
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 
-public class NewGamePage extends BasePage {
+public class NewGamePage extends AuthenticatedPage {
     private static final By GENRE = By.name("genre");
     private static final By CLASSIFICATION = By.name("classification");
     private static final By PUBLISHER = By.name("publisher");
@@ -70,7 +72,10 @@ public class NewGamePage extends BasePage {
     }
 
     public void submit() {
-        click(By.cssSelector("form#gameDto button[type='submit']"));
+        WebElement button = waitClickable(By.cssSelector("form#gameDto button[type='submit']"));
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", button);
+        button.click();
     }
 
     public String platformError() {

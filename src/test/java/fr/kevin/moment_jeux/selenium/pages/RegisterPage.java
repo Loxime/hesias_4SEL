@@ -10,37 +10,46 @@ import java.util.List;
 
 public class RegisterPage extends BasePage {
     private static final String PATH = "/inscription";
+    private static final By SUBMIT = By.cssSelector("form.form-signin button[type='submit']");
 
     public RegisterPage(WebDriver driver) {
         super(driver);
     }
 
-    public void open() {
+    public RegisterPage open() {
         goTo(PATH);
+        return this;
     }
 
     public String url() {
         return BASE_URL + PATH;
     }
 
-    public void fillForm(String nickname, String email, LocalDate birthDate, String password) {
+    public RegisterPage fillForm(String nickname, String email, String birthDate, String password) {
         type(By.name("nickname"), nickname);
         type(By.name("email"), email);
-        setDate(By.name("birthedAt"), birthDate);
+        setDate(By.name("birthedAt"), LocalDate.parse(birthDate));
         type(By.name("password"), password);
+        return this;
     }
 
-    public void submit() {
-        click(By.cssSelector("form.form-signin button[type='submit']"));
+    public LoginPage submit() {
+        click(SUBMIT);
+        return new LoginPage(driver).awaitOpen();
     }
 
-    public List<String> errors() {
+    public RegisterPage submitExpectingErrors() {
+        click(SUBMIT);
+        return this;
+    }
+
+    public List<String> getErrorMessages() {
         return wait.until(ExpectedConditions.visibilityOfAllElementsLocatedBy(
                 By.cssSelector("form.form-signin .invalid-feedback")))
                 .stream().map(WebElement::getText).toList();
     }
 
-    public String nicknameError() {
+    public String getNicknameError() {
         return waitVisible(By.id("nickname.errors")).getText();
     }
 }

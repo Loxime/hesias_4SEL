@@ -1,0 +1,6 @@
+<aspectj>
+    <weaver>
+        <include within="fr.kevin.moment_jeux.selenium..*"/>
+        <include within="io.qameta.allure.aspects..*"/>
+    </weaver>
+</aspectj>

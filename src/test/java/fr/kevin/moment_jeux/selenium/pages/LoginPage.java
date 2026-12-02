@@ -3,61 +3,79 @@ package fr.kevin.moment_jeux.selenium.pages;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.support.ui.ExpectedConditions;
 
 public class LoginPage extends BasePage {
     private static final String PATH = "/login";
     private static final By USERNAME = By.name("username");
     private static final By PASSWORD = By.name("password");
+    private static final By SUBMIT = By.cssSelector("form button[type='submit']");
+    private static final By REGISTER_LINK = By.cssSelector("a[href='/inscription']");
+    private static final By ERROR = By.cssSelector("form .invalid-feedback");
 
     public LoginPage(WebDriver driver) {
         super(driver);
     }
 
-    public void open() {
+    public LoginPage open() {
         goTo(PATH);
+        return this;
     }
 
-    public String url() {
-        return BASE_URL + PATH;
+    LoginPage awaitOpen() {
+        waitForUrl(BASE_URL + PATH);
+        waitVisible(USERNAME);
+        return this;
     }
 
-    public void awaitOpen() {
-        waitForUrl(url());
+    public HomePage loginAs(String username, String password) {
+        fillCredentials(username, password);
+        click(SUBMIT);
+        return new HomePage(driver).awaitOpen();
     }
 
-    public void login(String username, String password) {
-        open();
-        type(USERNAME, username);
-        waitVisible(PASSWORD).sendKeys(password, Keys.ENTER);
+    public HomePage loginWithEnter(String username, String password) {
+        fillCredentials(username, password);
+        waitVisible(PASSWORD).sendKeys(Keys.ENTER);
+        return new HomePage(driver).awaitOpen();
     }
 
-    public boolean isUsernameDisplayed() {
-        return driver.findElement(USERNAME).isDisplayed();
+    public LoginPage loginExpectingError(String username, String password) {
+        fillCredentials(username, password);
+        click(SUBMIT);
+        return this;
     }
 
-    public String usernamePlaceholder() {
+    public String getUsernamePlaceholder() {
         return waitVisible(USERNAME).getDomAttribute("placeholder");
     }
 
-    public String passwordType() {
+    public String getPasswordFieldType() {
         return waitVisible(PASSWORD).getDomAttribute("type");
     }
 
-    public String heading() {
-        return waitVisible(By.cssSelector("form h1")).getText();
+    public String getHeading() {
+        return getText(By.cssSelector("form h1"));
     }
 
-    public boolean isRegisterLinkDisplayed() {
-        return driver.findElement(By.linkText("S'inscrire")).isDisplayed();
+    public boolean hasRegisterLink() {
+        return isPresent(REGISTER_LINK);
     }
 
-    public String loginError() {
-        wait.until(ExpectedConditions.urlContains("error"));
-        return waitVisible(By.cssSelector("form .invalid-feedback")).getText();
+    public RegisterPage goToRegister() {
+        click(REGISTER_LINK);
+        return new RegisterPage(driver);
     }
 
-    public String registrationSuccess() {
-        return waitVisible(By.cssSelector(".alert-success")).getText();
+    public boolean isDisplayed() {
+        return isVisible(USERNAME) && isVisible(PASSWORD);
+    }
+
+    public String getErrorMessage() {
+        return getText(ERROR);
+    }
+
+    private void fillCredentials(String username, String password) {
+        type(USERNAME, username);
+        type(PASSWORD, password);
     }
 }

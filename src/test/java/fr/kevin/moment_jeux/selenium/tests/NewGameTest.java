@@ -1,6 +1,5 @@
 package fr.kevin.moment_jeux.selenium.tests;
 
-import fr.kevin.moment_jeux.selenium.pages.HomePage;
 import fr.kevin.moment_jeux.selenium.pages.LoginPage;
 import fr.kevin.moment_jeux.selenium.pages.NewGamePage;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,8 +15,7 @@ public class NewGameTest extends BaseTest {
 
     @BeforeEach
     void openNewGamePage() {
-        new LoginPage(driver).login("admin", "123");
-        new HomePage(driver).awaitOpen();
+        new LoginPage(driver).open().loginAs("admin", "123");
         newGamePage = new NewGamePage(driver);
         newGamePage.open();
     }

@@ -7,6 +7,10 @@ import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import io.qameta.allure.*;
+import io.qameta.allure.Feature;
+
+
 
 import java.util.Map;
 
@@ -18,13 +22,19 @@ public abstract class BaseTest {
 
     @BeforeEach
     public void setUp() {
+        boolean headless = Boolean.parseBoolean(System.getenv("HEADLESS"));
         ChromeOptions options = new ChromeOptions();
         // Disable the check passsword security from the web browser
         options.setExperimentalOption("prefs", Map.of(
                 "profile.password_manager_leak_detection", false
         ));
+        if (headless) {
+            options.addArguments("--headless", "--window-size=1920,1080");
+        }
         driver = new ChromeDriver(options);
-        driver.manage().window().maximize();
+        if (!headless) {
+            driver.manage().window().maximize();
+        }
     }
 
     @AfterEach
