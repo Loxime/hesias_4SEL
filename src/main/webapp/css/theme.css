@@ -224,11 +224,14 @@ h2 { font-size: 1.35rem; }
 }
 
 .btn-primary {
+    --bs-btn-color: #141416;
     --bs-btn-bg: var(--bs-primary);
     --bs-btn-border-color: var(--bs-primary);
     --bs-btn-hover-bg: #ff6a1f;
+    --bs-btn-hover-color: #141416;
     --bs-btn-hover-border-color: #ff6a1f;
     --bs-btn-active-bg: #e64b00;
+    --bs-btn-active-color: #141416;
     --bs-btn-active-border-color: #e64b00;
     --bs-btn-focus-shadow-rgb: 255, 84, 0;
 }
@@ -675,7 +678,7 @@ span.mt-auto.mb-2 .btn-link:hover {
 
 .site-footer a {
     color: var(--mj-text);
-    text-decoration: none;
+    text-decoration: underline;
     transition: color .15s ease;
 }
 

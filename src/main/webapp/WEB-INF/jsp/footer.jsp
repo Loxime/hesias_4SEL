@@ -1,6 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%-- Footer : classements, affichés aux utilisateurs connectés (données ajoutées par FooterInterceptor).
      Tous les liens s'ouvrent dans un nouvel onglet. --%>
+        </main>
         <security:authorize access="isAuthenticated()">
             <%-- Espace extensible : repousse le footer en bas de la fenêtre quand la page est courte --%>
             <div class="footer-spacer"></div>

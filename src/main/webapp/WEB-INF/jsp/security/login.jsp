@@ -15,11 +15,11 @@
       <button class="btn btn-lg btn-primary btn-block" type="submit">
         Se connecter <i class="fa-solid fa-right-to-bracket"></i>
       </button>
-      <h4 class="text-center mt-3">
+      <p class="text-center mt-3">
         <a href="${UrlRoute.URL_REGISTER}" class="btn-link">
           S'inscrire <i class="fa-solid fa-user-plus"></i>
         </a>
-      </h4>
+      </p>
     </div>
   </form>
 </div>

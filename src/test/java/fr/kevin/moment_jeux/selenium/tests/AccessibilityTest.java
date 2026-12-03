@@ -2,7 +2,9 @@ package fr.kevin.moment_jeux.selenium.tests;
 
 import com.deque.html.axecore.selenium.AxeBuilder;
 import fr.kevin.moment_jeux.selenium.pages.GameListPage;
+import fr.kevin.moment_jeux.selenium.pages.GamePage;
 import fr.kevin.moment_jeux.selenium.pages.LoginPage;
+import fr.kevin.moment_jeux.selenium.pages.RegisterPage;
 import io.qameta.allure.Allure;
 import io.qameta.allure.Feature;
 import io.qameta.allure.model.Status;
@@ -21,15 +23,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ResourceLock(value = "reviews", mode = ResourceAccessMode.READ)
 class AccessibilityTest extends BaseTest {
     @Test
-    @DisplayName("Auditer la connexion, l’accueil et le catalogue avec axe-core")
+    @DisplayName("Auditer les parcours publics et le catalogue avec axe-core")
     void auditBrowsingJourney() {
         List<String> violations = new ArrayList<>();
+        new RegisterPage(driver).open();
+        audit("Inscription", violations);
         LoginPage login = new LoginPage(driver).open();
         audit("Connexion", violations);
+        login.loginExpectingError("jacklynhyde", "wrong-password");
+        audit("Erreur de connexion", violations);
         login.loginAs("jacklynhyde", "123");
         audit("Accueil", violations);
         new GameListPage(driver).open();
         audit("Catalogue", violations);
+        new GameListPage(driver).openGenre("rpg");
+        audit("Catalogue filtré", violations);
+        GamePage game = new GamePage(driver).open("pokemon--violet");
+        audit("Fiche de jeu", violations);
+        game.openReviewForm();
+        audit("Formulaire d’avis", violations);
         assertTrue(violations.isEmpty(), () -> "Violations axe-core : " + String.join(", ", violations));
     }
 

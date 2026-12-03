@@ -1,7 +1,7 @@
 
 .btn-link,
 .link-if {
-    text-decoration: none;
+    text-decoration: underline;
     color: #fff;
 }
 

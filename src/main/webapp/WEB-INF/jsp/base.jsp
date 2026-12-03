@@ -8,7 +8,7 @@
     request.setAttribute("title", title);
 %>
 
-<html>
+<html lang="fr">
     <head>
         <title>${fn:escapeXml(title)}</title>
         <link href="${contextPath}/css/main.css" rel="stylesheet">
@@ -24,7 +24,7 @@
             <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
                 <div class="row w-100">
                     <div class="col-3">
-                        <a class="navbar-brand ms-3" href="${contextPath}/">
+                        <a class="navbar-brand ms-3" href="${contextPath}/" aria-label="Accueil">
                             <i class="fa-brands fa-steam fa-3x"></i>
                         </a>
                     </div>
@@ -61,7 +61,7 @@
                         </div>
                         <div class="d-flex justify-content-end">
                             <form method="POST" class="m-0" action="${UrlRoute.URL_LOGOUT}" autocomplete="off">
-                                <button type="submit" tabindex="3" class="btn btn-link my-auto" title="Se déconnecter">
+                                <button type="submit" class="btn btn-link my-auto" title="Se déconnecter">
                                     <i class="fa-solid fa-right-from-bracket"></i>
                                 </button>
                                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
@@ -71,6 +71,7 @@
                 </div>
             </nav>
         </security:authorize>
+        <main>
         <c:if test="${not empty flashMessage.message}">
             <div class="container">
                 <div class="alert alert-${fn:escapeXml(flashMessage.type)}">

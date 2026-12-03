@@ -186,12 +186,12 @@ Le premier lancement télécharge les images et les dépendances Maven. La base
 temporaire est initialisée avec `db_moment-jeux.sql` ; elle est supprimée lorsque
 son conteneur est arrêté. Les services n'ouvrent aucun port sur l'hôte.
 
-La simulation effectue pour chaque utilisateur : chargement du formulaire de
-connexion et extraction du jeton CSRF, connexion avec le compte du jeu de
-données `jacklynhyde`, consultation de l'accueil et du catalogue, puis recherche
-de jeux. Chaque utilisateur possède sa propre session HTTP. Les réponses et la
-connexion sont vérifiées, puis le parcours filtre le catalogue et ouvre une
-fiche de jeu. Une requête en échec fait échouer la simulation. Le 95e percentile
+La simulation vérifie pour chaque utilisateur l'inscription, la protection du
+catalogue, une connexion invalide, puis une connexion valide avec extraction du
+jeton CSRF et le compte de test `jacklynhyde`. Elle parcourt le catalogue, les
+résultats de recherche et l'absence de résultat, un filtre, un tri, la deuxième
+page et une fiche de jeu. Chaque utilisateur possède sa propre session HTTP.
+Une requête en échec fait échouer la simulation. Le 95e percentile
 des temps de réponse doit aussi rester inférieur ou égal à 5 000 ms par défaut :
 c'est un seuil de démonstration, à adapter après mesure dans un environnement
 représentatif.
@@ -236,13 +236,13 @@ dans l'artefact `allure-report`.
 
 ## Accessibilité avec axe-core
 
-Le test Selenium `AccessibilityTest` audite la page de connexion, l'accueil
-authentifié et le catalogue avec la bibliothèque officielle axe-core. Chaque
+Le test Selenium `AccessibilityTest` audite l'inscription, la connexion et son
+message d'erreur, l'accueil authentifié, le catalogue, un filtre, une fiche de
+jeu et le formulaire d'avis ouvert avec la bibliothèque officielle axe-core. Chaque
 étape Allure indique les règles en échec, leur gravité et le nombre d'éléments
 concernés, ainsi que le nombre de règles à vérifier manuellement. Aucun HTML de
 page ni contenu de formulaire n'est publié dans le rapport public.
 
-Le test échoue si axe-core détecte une violation : la CI peut donc être rouge
-tant que les problèmes existants ne sont pas corrigés. Le rapport est néanmoins
+Le test échoue si axe-core détecte une violation. Le rapport est néanmoins
 généré et publié. Un audit automatisé ne remplace pas les vérifications
 manuelles de l'accessibilité.
