@@ -10,7 +10,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gatling:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+      - name: Exécuter la simulation Gatling
+        run: make gatling
+      - name: Archiver le rapport Gatling
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gatling-report
+          path: gatling/target/gatling/
+          if-no-files-found: warn
+      - name: Arrêter les services Gatling
+        if: ${{ always() }}
+        run: make gatling-down
+
   test:
+    needs: gatling
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -105,6 +125,7 @@ jobs:
         if: ${{ !cancelled() && (steps.selenium.outcome == 'success' || steps.selenium.outcome == 'failure') }}
         env:
           ALLURE_PUBLIC_SCREENSHOT_SHA256: ${{ vars.ALLURE_PUBLIC_SCREENSHOT_SHA256 }}
+          GATLING_JOB_RESULT: ${{ needs.gatling.result }}
         run: |
           public_results=target/allure-public-results
           mkdir -p "$public_results"
@@ -181,9 +202,31 @@ jobs:
               end
             ' "$result" > "$public_results/${result##*/}"
           done
+          # Result generated from trusted workflow metadata, not raw Gatling output.
+          case "$GATLING_JOB_RESULT" in
+            success) gatling_status=passed ;;
+            failure) gatling_status=failed ;;
+            *) gatling_status=broken ;;
+          esac
+          jq -n --arg status "$gatling_status" \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{uuid: "gatling-catalog", historyId: "gatling-catalog", name: "Gatling : consultation du catalogue",
+              fullName: "gatling.CatalogSimulation", status: $status, stage: "finished",
+              description: "5 utilisateurs sur 10 secondes. Le rapport détaillé est disponible dans les artefacts de cette exécution CI.",
+              labels: [{name: "suite", value: "Performance"}, {name: "framework", value: "Gatling"}],
+              links: [{name: "Exécution CI et rapport Gatling", url: $url, type: "link"}]}' \
+            > "$public_results/gatling-result.json"
           ./mvnw -B -ntp -Dallure.results.directory=allure-public-results \
             -Dallure.report.directory=target/allure-public-report allure:report
           test -s target/allure-public-report/index.html
+
+      - name: Archiver le rapport Allure
+        if: ${{ !cancelled() && steps.allure.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: target/allure-public-report/
+          if-no-files-found: error
 
       - name: Archiver le rapport dans gh-pages
         id: archive

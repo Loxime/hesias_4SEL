@@ -1,0 +1,55 @@
+services:
+  db:
+    image: mariadb:13.0.2
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: db_momentjeux
+    tmpfs:
+      - /var/lib/mysql
+    volumes:
+      - ./db_moment-jeux.sql:/docker-entrypoint-initdb.d/01-db.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    image: maven:3.9.16-eclipse-temurin-25
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /workspace
+    environment:
+      HOME: /tmp
+      MAVEN_CONFIG: /tmp/.m2
+      SPRING_DATASOURCE_URL: jdbc:mariadb://db:3306/db_momentjeux
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+    volumes:
+      - .:/workspace
+    command: ["mvn", "-B", "-ntp", "-Dmaven.repo.local=/workspace/.docker/gatling-m2", "spring-boot:run"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/login >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 100
+      start_period: 30s
+
+  gatling:
+    image: maven:3.9.16-eclipse-temurin-25
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /workspace/gatling
+    environment:
+      HOME: /tmp
+      MAVEN_CONFIG: /tmp/.m2
+      BASE_URL: http://app:8081
+      GATLING_USERS: ${GATLING_USERS:-5}
+      GATLING_RAMP_SECONDS: ${GATLING_RAMP_SECONDS:-10}
+    volumes:
+      - .:/workspace
+    command: ["mvn", "-B", "-ntp", "-Dmaven.repo.local=/workspace/.docker/gatling-m2", "gatling:test"]
+    depends_on:
+      app:
+        condition: service_healthy

@@ -58,3 +58,14 @@ test: up grid-up
 
 ar:
 	JAVA_TOOL_OPTIONS="-Djava.net.preferIPv4Stack=true" ./mvnw allure:serve
+
+GATLING_DC = docker compose -p momentjeux-gatling -f gatling-compose.yaml
+
+.PHONY: gatling gatling-down
+gatling:
+	mkdir -p .docker/gatling-m2
+	$(GATLING_DC) up -d --wait --wait-timeout 600 app
+	$(GATLING_DC) run --rm --no-deps gatling
+
+gatling-down:
+	$(GATLING_DC) down

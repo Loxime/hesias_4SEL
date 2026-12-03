@@ -167,3 +167,60 @@ avant chaque exécution : 1 min 55 s, 1 min 41 s et 1 min 40 s.
 Les mesures et la comparaison des gains restent à relever sur une même machine,
 avec la base de test remise à zéro avant chaque exécution ; les durées CI doivent
 être lues dans GitHub Actions après publication.
+
+## Tests de charge avec Gatling
+
+Gatling mesure des échanges HTTP : il simule des utilisateurs sans ouvrir de
+navigateur. La simulation Java se trouve dans `gatling/src/test/java` et ses
+dépendances sont isolées dans `gatling/pom.xml`.
+
+Prérequis : Docker Compose et `make`. Aucun Java ni Maven local n'est requis.
+
+```bash
+make gatling
+```
+
+Cette commande démarre une application et une base MariaDB dédiées, attend que
+l'application réponde, puis lance la simulation dans un troisième conteneur.
+Le premier lancement télécharge les images et les dépendances Maven. La base
+temporaire est initialisée avec `db_moment-jeux.sql` ; elle est supprimée lorsque
+son conteneur est arrêté. Les services n'ouvrent aucun port sur l'hôte.
+
+La simulation effectue pour chaque utilisateur : chargement du formulaire de
+connexion et extraction du jeton CSRF, connexion avec le compte du jeu de
+données `jacklynhyde`, consultation de l'accueil et du catalogue, puis recherche
+de jeux. Chaque utilisateur possède sa propre session HTTP. Les réponses et la
+connexion sont vérifiées ; une requête en échec fait échouer la simulation.
+
+Par défaut, 5 utilisateurs démarrent progressivement sur 10 secondes. Pour
+essayer une autre charge, utiliser des entiers strictement positifs :
+
+```bash
+GATLING_USERS=20 GATLING_RAMP_SECONDS=30 make gatling
+```
+
+Le rapport HTML est créé dans un sous-dossier horodaté de `gatling/target/gatling/` :
+ouvrir son fichier `index.html`. Il présente notamment le nombre de requêtes,
+les échecs, les temps de réponse et les percentiles. Les pauses du parcours
+représentent une courte réflexion de l'utilisateur ; elles ne sont pas incluses
+dans les temps de réponse HTTP. Une exécution réussie vérifie le parcours mais ne
+démontre pas une capacité de production : comparer les mesures dans des
+conditions identiques avant de définir des seuils de performance.
+
+Pour arrêter les services dédiés après les essais :
+
+```bash
+make gatling-down
+```
+
+Le cache Maven reste dans `.docker/gatling-m2` et les rapports restent dans
+`gatling/target/gatling/` pour les exécutions suivantes. La commande d'arrêt ne
+modifie ni la base ni les conteneurs utilisés par Selenium.
+
+En CI, le job Gatling exécute la charge par défaut et conserve le rapport HTML
+complet dans l'artefact GitHub Actions `gatling-report`. Le rapport Allure
+présente le résultat du job dans la suite « Performance », avec un lien vers
+l'exécution CI et ses artefacts. La publication Allure sur GitHub Pages reste
+réservée à la branche `main` ; sur les autres branches, le rapport Gatling est
+accessible depuis les artefacts de l'exécution, ainsi que le rapport Allure
+dans l'artefact `allure-report`.
