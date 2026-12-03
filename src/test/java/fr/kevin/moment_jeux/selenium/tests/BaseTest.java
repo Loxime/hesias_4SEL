@@ -77,6 +77,7 @@ public abstract class BaseTest {
         String browser = System.getenv().getOrDefault("BROWSER", "chrome");
         String gridUrl = System.getenv("GRID_URL");
 
+        // System.out.println("Browser: " + browser);
         if ("chrome".equalsIgnoreCase(browser)) {
             ChromeOptions options = new ChromeOptions();
             String chromeBinary = System.getenv("SELENIUM_CHROME_BINARY");

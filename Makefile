@@ -48,11 +48,13 @@ db-test:
 	$(DC) exec -T mariadb mariadb -uroot -proot -e "DROP DATABASE IF EXISTS db_momentjeux_test; CREATE DATABASE db_momentjeux_test"
 	$(DC) exec -T mariadb mariadb -uroot -proot --init-command="SET FOREIGN_KEY_CHECKS=0" db_momentjeux_test < db_moment-jeux.sql
 
-.PHONY: test
-test: up
-	$(MAKE) db-test
-	./mvnw -B -ntp clean test '-Dtest=fr.kevin.moment_jeux.selenium.tests.*Test'
+BROWSER ?= chrome
+export BROWSER
 
-.PHONY: allure-report
-allure-report:
-	./mvnw allure:report
+.PHONY: test
+test: up grid-up
+	$(MAKE) db-test
+	GRID_URL=http://localhost:4444 BASE_URL=http://host.docker.internal:8082 HEADLESS=true ./mvnw -B -ntp clean test '-Dtest=fr.kevin.moment_jeux.selenium.tests.NewGameTest'
+
+ar:
+	JAVA_TOOL_OPTIONS="-Djava.net.preferIPv4Stack=true" ./mvnw allure:serve

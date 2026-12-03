@@ -4,6 +4,7 @@ import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 
 import java.time.LocalDate;
@@ -61,6 +62,7 @@ public class NewGamePage extends AuthenticatedPage {
     public List<String> displayedPlatforms() {
         String value = waitVisible(By.cssSelector("[data-multiple-select-input='platforms']"))
                 .getDomProperty("value");
+        assert value != null;
         return Arrays.stream(value.split("\\|"))
                 .map(String::strip)
                 .filter(platform -> !platform.isEmpty())
@@ -80,6 +82,7 @@ public class NewGamePage extends AuthenticatedPage {
         WebElement button = waitClickable(By.cssSelector("form#gameDto button[type='submit']"));
         scrollToCenter(button);
         button.click();
+        wait.until(ExpectedConditions.stalenessOf(button));
         return new GamePage(driver);
     }
 

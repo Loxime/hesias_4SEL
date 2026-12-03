@@ -152,13 +152,13 @@ même conteneur ; ajouter des nœuds permet aussi de répartir cette charge.
 
 | Exécution | Durée |
 |-----------|-------|
-| Local, 1 thread | Non mesurée |
-| Local, 2 threads | Non mesurée |
+| Local, 1 thread | 4 min 20|
+| Local, 2 threads | 2 min 12|
 | Local, 4 threads | Non mesurée |
 | Local, 6 threads | Non mesurée |
 | Grid Chrome, 4 threads | 1 min 52 s (Maven `clean test`, conteneur Java 25) |
 | Grid Firefox, 4 threads | 3 min 55 s (Maven `clean test`, conteneur Java 25) |
-| CI local / Grid Chrome / Grid Firefox | Non mesurée |
+| CI local / Grid Chrome / Grid Firefox | 5m 37s|
 
 Après correction, trois exécutions consécutives sur la Grid Chrome à quatre
 threads ont réussi (61 tests chacune), avec réinitialisation de la base de test
