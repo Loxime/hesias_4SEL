@@ -13,6 +13,8 @@ import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
 import org.openqa.selenium.remote.RemoteWebDriver;
@@ -100,6 +102,14 @@ public abstract class BaseTest {
             if (headless) options.addArguments("-headless");
 
             driver = gridUrl == null || gridUrl.isBlank() ? new FirefoxDriver(options)
+                    : new RemoteWebDriver(URI.create(gridUrl).toURL(), options);
+
+        } else if ("edge".equalsIgnoreCase(browser)) {
+            EdgeOptions options = new EdgeOptions();
+            options.addArguments("--window-size=1920,1080");
+            if (headless) options.addArguments("--headless");
+
+            driver = gridUrl == null || gridUrl.isBlank() ? new EdgeDriver(options)
                     : new RemoteWebDriver(URI.create(gridUrl).toURL(), options);
 
         } else {

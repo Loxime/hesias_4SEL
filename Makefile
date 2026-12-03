@@ -54,7 +54,7 @@ export BROWSER
 .PHONY: test
 test: up grid-up
 	$(MAKE) db-test
-	GRID_URL=http://localhost:4444 BASE_URL=http://host.docker.internal:8082 HEADLESS=true ./mvnw -B -ntp clean test '-Dtest=fr.kevin.moment_jeux.selenium.tests.NewGameTest'
+	GRID_URL=http://localhost:4444 BASE_URL=http://host.docker.internal:8082 HEADLESS=true ./mvnw -B -ntp clean test '-Dtest=fr.kevin.moment_jeux.selenium.tests.*Test'
 
 ar:
 	JAVA_TOOL_OPTIONS="-Djava.net.preferIPv4Stack=true" ./mvnw allure:serve
