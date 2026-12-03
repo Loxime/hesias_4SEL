@@ -17,6 +17,7 @@
 	<properties>
 		<java.version>25</java.version>
 		<allure.version>2.35.6</allure.version>
+		<axe.version>4.12.0</axe.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -102,6 +103,12 @@
 		<dependency>
 			<groupId>org.seleniumhq.selenium</groupId>
 			<artifactId>selenium-java</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.deque.html.axe-core</groupId>
+			<artifactId>selenium</artifactId>
+			<version>${axe.version}</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>

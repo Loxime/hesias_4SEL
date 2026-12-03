@@ -47,6 +47,7 @@ services:
       BASE_URL: http://app:8081
       GATLING_USERS: ${GATLING_USERS:-5}
       GATLING_RAMP_SECONDS: ${GATLING_RAMP_SECONDS:-10}
+      GATLING_MAX_P95_MS: ${GATLING_MAX_P95_MS:-5000}
     volumes:
       - .:/workspace
     command: ["mvn", "-B", "-ntp", "-Dmaven.repo.local=/workspace/.docker/gatling-m2", "gatling:test"]

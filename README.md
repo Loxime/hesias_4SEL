@@ -190,7 +190,11 @@ La simulation effectue pour chaque utilisateur : chargement du formulaire de
 connexion et extraction du jeton CSRF, connexion avec le compte du jeu de
 données `jacklynhyde`, consultation de l'accueil et du catalogue, puis recherche
 de jeux. Chaque utilisateur possède sa propre session HTTP. Les réponses et la
-connexion sont vérifiées ; une requête en échec fait échouer la simulation.
+connexion sont vérifiées, puis le parcours filtre le catalogue et ouvre une
+fiche de jeu. Une requête en échec fait échouer la simulation. Le 95e percentile
+des temps de réponse doit aussi rester inférieur ou égal à 5 000 ms par défaut :
+c'est un seuil de démonstration, à adapter après mesure dans un environnement
+représentatif.
 
 Par défaut, 5 utilisateurs démarrent progressivement sur 10 secondes. Pour
 essayer une autre charge, utiliser des entiers strictement positifs :
@@ -198,6 +202,8 @@ essayer une autre charge, utiliser des entiers strictement positifs :
 ```bash
 GATLING_USERS=20 GATLING_RAMP_SECONDS=30 make gatling
 ```
+
+Le seuil p95 peut être adapté avec `GATLING_MAX_P95_MS=3000 make gatling`.
 
 Le rapport HTML est créé dans un sous-dossier horodaté de `gatling/target/gatling/` :
 ouvrir son fichier `index.html`. Il présente notamment le nombre de requêtes,
@@ -220,7 +226,23 @@ modifie ni la base ni les conteneurs utilisés par Selenium.
 En CI, le job Gatling exécute la charge par défaut et conserve le rapport HTML
 complet dans l'artefact GitHub Actions `gatling-report`. Le rapport Allure
 présente le résultat du job dans la suite « Performance », avec un lien vers
-l'exécution CI et ses artefacts. La publication Allure sur GitHub Pages reste
+l'exécution CI et ses artefacts. Ce résultat affiche le nombre de requêtes,
+les erreurs, le débit et les temps de réponse ; sa durée comprend le démarrage
+des services et ne correspond donc pas à la seule durée de simulation. La
+publication Allure sur GitHub Pages reste
 réservée à la branche `main` ; sur les autres branches, le rapport Gatling est
 accessible depuis les artefacts de l'exécution, ainsi que le rapport Allure
 dans l'artefact `allure-report`.
+
+## Accessibilité avec axe-core
+
+Le test Selenium `AccessibilityTest` audite la page de connexion, l'accueil
+authentifié et le catalogue avec la bibliothèque officielle axe-core. Chaque
+étape Allure indique les règles en échec, leur gravité et le nombre d'éléments
+concernés, ainsi que le nombre de règles à vérifier manuellement. Aucun HTML de
+page ni contenu de formulaire n'est publié dans le rapport public.
+
+Le test échoue si axe-core détecte une violation : la CI peut donc être rouge
+tant que les problèmes existants ne sont pas corrigés. Le rapport est néanmoins
+généré et publié. Un audit automatisé ne remplace pas les vérifications
+manuelles de l'accessibilité.

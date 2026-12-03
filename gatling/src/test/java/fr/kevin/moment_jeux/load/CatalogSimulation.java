@@ -9,6 +9,7 @@ public class CatalogSimulation extends Simulation {
     private static final String BASE_URL = System.getenv().getOrDefault("BASE_URL", "http://localhost:8081");
     private static final int USERS = positiveInteger("GATLING_USERS", 5);
     private static final int RAMP_SECONDS = positiveInteger("GATLING_RAMP_SECONDS", 10);
+    private static final int MAX_P95_MS = positiveInteger("GATLING_MAX_P95_MS", 5000);
 
     private static int positiveInteger(String name, int defaultValue) {
         int value = Integer.parseInt(System.getenv().getOrDefault(name, Integer.toString(defaultValue)));
@@ -33,12 +34,23 @@ public class CatalogSimulation extends Simulation {
             .pause(1)
             .exec(http("Catalog").get("/jeu")
                 .check(status().is(200), currentLocationRegex(".*/jeu$").exists()))
+            .exitHereIfFailed()
             .pause(1)
             .exec(http("Game search").get("/jeu/recherche").queryParam("q", "pokemon")
-                .check(status().is(200), headerRegex("Content-Type", "application/json.*").exists()));
+                .check(status().is(200), headerRegex("Content-Type", "application/json.*").exists(),
+                    jsonPath("$[0].slug").exists()))
+            .exitHereIfFailed()
+            .pause(1)
+            .exec(http("Filtered catalog").get("/jeu").queryParam("genre", "rpg")
+                .check(status().is(200), currentLocationRegex(".*/jeu.*").exists()))
+            .pause(1)
+            .exec(http("Game details").get("/jeu/pokemon--violet")
+                .check(status().is(200), currentLocationRegex(".*/jeu/pokemon--violet$").exists(),
+                    substring("Pokémon").exists()));
 
         setUp(browsing.injectOpen(rampUsers(USERS).during(RAMP_SECONDS)))
             .protocols(protocol)
-            .assertions(global().failedRequests().count().is(0L));
+            .assertions(global().failedRequests().count().is(0L),
+                global().responseTime().percentile(95.0).lte(MAX_P95_MS));
     }
 }
