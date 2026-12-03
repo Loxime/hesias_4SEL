@@ -25,6 +25,12 @@
   - [Partie 3 : Les étapes](#partie-3--les-étapes)
   - [Partie 4 : Capture en cas d'échec](#partie-4--capture-en-cas-déchec)
   - [Partie 5 : La CI](#partie-5--la-ci)
+- [Jour 4 : tests en parallèle et Selenium Grid](#jour-4--tests-en-parallèle-et-selenium-grid)
+  - [Partie 1 : Le parallèle en local](#partie-1--le-parallèle-en-local)
+  - [Partie 2 : Selenium Grid avec Docker](#partie-2--selenium-grid-avec-docker)
+  - [Partie 3 : Firefox](#partie-3--firefox)
+  - [Partie 4 : La Grid dans la CI](#partie-4--la-grid-dans-la-ci)
+  - [Partie 5 : Nouveaux tests](#partie-5--nouveaux-tests)
 
 
 ## Jour 1 : premiers tests Selenium
@@ -574,9 +580,9 @@ Chaque test doit se lire comme un scénario, par exemple :
 
 ```java
 String user = new LoginPage(driver)
-    .open()
-    .loginAs("admin", "123")
-    .getLoggedUserName();
+        .open()
+        .loginAs("admin", "123")
+        .getLoggedUserName();
 ```
 
 
@@ -1217,14 +1223,14 @@ Faites un tour dans le rapport : la page d'accueil, les onglets Suites et Graphs
 
 Soucis entre WSL et Windows :
 
-- Depuis WSL : 
+- Depuis WSL :
 ```
 python3 -m http.server 9090 --bind 0.0.0.0 -d target/site/allure-maven-plugin
 ```
 - Voir le rapport à l'adresse : http://172.18.42.240:9090/#
 
 
-Autre possibilité : 
+Autre possibilité :
 ```bash
 JAVA_TOOL_OPTIONS="-Djava.net.preferIPv4Stack=true" mvn allure:serve
 ```
@@ -1396,3 +1402,344 @@ Vérifiez que :
 - le graphique Trend affiche plusieurs exécutions
 
 Pensez à remettre le test en état après !
+
+
+## Jour 4 : tests en parallèle et Selenium Grid
+
+
+### Contexte
+
+
+Votre suite tourne en CI, mais un test après l'autre, et toujours sur Chrome : plus vous écrivez de tests, plus elle est longue. Aujourd'hui, vous la faites tourner en parallèle, d'abord sur votre machine, puis sur une Selenium Grid dans Docker, avec Chrome et Firefox, et enfin dans votre workflow GitHub Actions.
+
+Le parallèle se configure dans JUnit 6, sans changer de framework : `@SpringBootTest`, Allure et votre workflow restent en place.
+
+Avant chaque lancement de la suite complète, la base de test est remise à zéro avec `make db-test`.
+
+
+###  Partie 1 : Le parallèle en local
+
+
+#### Exercice 1.1 : Le point de départ
+
+
+- **Consigne** : Lancer toute la suite avec `mvn test`, sans parallélisme, et noter sa durée dans un tableau à la fin du `README.md`
+
+Cette mesure sert de référence pour toute la journée.
+
+
+#### Exercice 1.2 : Activer le parallèle
+
+
+- **Consigne** : Créer le fichier `src/test/resources/junit-platform.properties` pour exécuter en parallèle les classes et les méthodes de test, sur 2 threads
+
+Lancez toute la suite : deux Chrome s'ouvrent en même temps. Notez la nouvelle durée dans le tableau, puis ouvrez l'onglet Timeline du rapport Allure : on y voit les tests se chevaucher.
+
+
+#### Exercice 1.3 : Un navigateur par test
+
+
+Le champ `driver` de `BaseTest` n'a rien de particulier, et pourtant deux tests qui tournent en même temps n'utilisent jamais le même navigateur.
+
+- **Consigne** : Expliquer pourquoi dans un commentaire au-dessus du champ `driver`
+- **Consigne** : Vérifier dans la console que l'application Spring n'a démarré qu'une seule fois, et expliquer pourquoi dans un commentaire au-dessus de `@SpringBootTest`
+
+Indice : pour exécuter les tests de `LoginTest`, combien d'objets `LoginTest` JUnit crée-t-il ?
+
+
+#### Exercice 1.4 : Les tests qui ne supportent pas le parallèle
+
+
+- **Consigne** : Passer à 4 threads, puis lancer la suite trois fois de suite, en remettant la base à zéro avant chaque lancement
+- **Consigne** : Lister dans le `README.md` les tests qui échouent alors qu'ils passent quand on les lance seuls, avec pour chacun la cause de l'échec
+
+Rappel du cours : un test qui échoue "parfois" est un bug du test. Le relancer n'est pas une correction.
+
+Pistes : les tests qui prennent "le premier commentaire" de la page d'accueil, ceux qui comptent des commentaires, des jeux ou des pages, ceux qui créent des jeux, et ceux qui fabriquent une valeur unique avec `System.currentTimeMillis()`.
+
+
+#### Exercice 1.5 : Corriger
+
+
+- **Consigne** : Corriger chacun des tests listés à l'exercice précédent
+
+Dans l'ordre de préférence :
+1. rendre le test indépendant des autres : des données vraiment uniques, et retrouver son propre commentaire par sa description plutôt que de prendre le premier de la liste
+2. sinon, empêcher les tests concernés de tourner en même temps avec `@ResourceLock`. Renseignez-vous sur son paramètre `mode` : des tests qui lisent une donnée peuvent tourner ensemble, pas pendant qu'un autre la modifie
+3. en dernier recours seulement, faire tourner une classe seule avec `@Isolated`
+
+Chaque `@ResourceLock` ou `@Isolated` est justifié par un commentaire. Ajoutez dans les pages les méthodes dont vous avez besoin.
+
+La suite doit passer trois fois de suite sur 4 threads.
+
+
+#### Exercice 1.6 : Mesurer le gain
+
+
+- **Consigne** : Compléter le tableau du `README.md` avec la durée de la suite sur 1, 2, 4 et 6 threads
+
+À partir de combien de threads le gain devient-il négligeable ? Expliquez pourquoi sous le tableau.
+
+- **Consigne** : Pousser, et vérifier que le workflow GitHub Actions passe toujours au vert, maintenant que les tests y tournent aussi en parallèle
+
+
+###  Partie 2 : Selenium Grid avec Docker
+
+
+#### Exercice 2.1 : Démarrer la Grid
+
+
+- **Consigne** : Créer un fichier `grid.yaml`, séparé du `compose.yaml` de l'application, qui démarre une Grid composée d'un hub et d'un nœud Chrome offrant 2 sessions
+- **Consigne** : Ajouter au `Makefile` deux cibles `grid-up` et `grid-down`
+
+Ouvrez la console de la Grid sur http://localhost:4444 : le nœud Chrome doit y apparaître, avec ses 2 places libres.
+
+
+#### Exercice 2.2 : Le driver distant
+
+
+- **Consigne** : Modifier `BaseTest` pour qu'il utilise un `RemoteWebDriver` quand la variable d'environnement `GRID_URL` est définie, et un `ChromeDriver` local sinon
+
+Les options de Chrome que vous utilisez déjà (langue, alerte sur les mots de passe, headless) s'appliquent dans les deux cas, et la fenêtre a toujours une taille fixe de 1920 x 1080. Sans `GRID_URL`, la suite doit fonctionner exactement comme avant.
+
+
+#### Exercice 2.3 : Atteindre l'application
+
+
+- **Consigne** : Lancer `LoginTest` sur la Grid, sans parallélisme
+
+Les tests échouent. Lisez l'erreur et la capture d'écran du rapport Allure : sur quelle page arrive le navigateur ?
+
+- **Consigne** : Corriger, sans toucher au code des tests :
+  - l'URL de l'application est lue dans la variable d'environnement `BASE_URL`, et vaut par défaut `http://localhost` suivi du port de `application-test.properties`
+  - le nœud de la Grid doit pouvoir joindre votre machine
+
+Tout est dans le cours, au chapitre sur la Grid.
+
+
+#### Exercice 2.4 : Regarder un test tourner
+
+
+- **Consigne** : Depuis la console de la Grid, regarder en direct le navigateur du nœud pendant l'exécution d'un test
+
+
+#### Exercice 2.5 : Toute la suite sur la Grid
+
+
+- **Consigne** : Lancer toute la suite sur la Grid, sur un seul thread
+
+Plusieurs tests échouent alors qu'ils passent en local. Corrigez-les un par un, sans modifier le code des tests :
+
+- `testUploadGameImage()` : le fichier à envoyer est sur votre machine, mais le navigateur tourne dans le conteneur et ne le trouve pas. Le cours montre comment le lui transmettre
+- les tests qui remplissent un champ date : regardez dans la capture ce qui a été saisi. Sous Linux, l'option `--lang` ne suffit pas, Chrome lit aussi la langue dans la variable d'environnement `LANGUAGE` du système, ici celui du conteneur
+
+Cherchez s'il y a d'autres tests dans le même cas.
+
+
+#### Exercice 2.6 : La Grid en parallèle
+
+
+- **Consigne** : Lancer la suite sur la Grid sur 4 threads, avec un seul nœud de 2 sessions
+
+Que se passe-t-il pour les tests qui n'ont pas de place ? Regardez la console de la Grid pendant l'exécution, et retrouvez l'explication dans le cours (le trajet d'une requête).
+
+- **Consigne** : Adapter la Grid pour offrir 4 sessions, puis compléter le tableau du `README.md` avec la durée sur la Grid avec 4 threads
+
+Deux solutions sont possibles : plus de sessions sur un nœud, ou plus de nœuds. Comparez-les.
+
+
+###  Partie 3 : Firefox
+
+
+#### Exercice 3.1 : Un nœud Firefox
+
+
+- **Consigne** : Ajouter un nœud Firefox à `grid.yaml`
+
+Il doit pouvoir joindre l'application, comme le nœud Chrome. Vérifiez dans la console de la Grid que les deux nœuds apparaissent.
+
+
+#### Exercice 3.2 : Choisir le navigateur
+
+
+- **Consigne** : Modifier `BaseTest` pour choisir le navigateur avec la variable d'environnement `BROWSER` : `chrome` (valeur par défaut) ou `firefox`
+
+Les options que vous passez à Chrome (langue, taille de la fenêtre, headless) ont leur équivalent pour Firefox : à vous de les trouver. L'alerte sur les mots de passe est propre à Chrome.
+
+En local sans Grid, Firefox doit être installé sur votre machine : si ce n'est pas le cas, testez-le uniquement sur la Grid.
+
+
+#### Exercice 3.3 : La suite sur Firefox
+
+
+- **Consigne** : Lancer toute la suite sur la Grid avec Firefox, en parallèle
+
+Les tests qui passent sur Chrome mais pas sur Firefox sont à corriger. La correction se fait dans les pages ou dans `BaseTest`, jamais en ajoutant dans un test un `if` sur le navigateur.
+
+Commencez par les champs date : Firefox ne choisit pas leur format de la même façon que Chrome. Si vous ne trouvez pas de réglage fiable, rendez la saisie des dates indépendante de la langue du navigateur : la valeur d'un champ date est toujours au format `aaaa-mm-jj`, quelle que soit la façon dont il est affiché.
+
+
+#### Exercice 3.4 : Le navigateur dans le rapport
+
+
+- **Consigne** : Faire en sorte que le widget Environment de la page d'accueil du rapport Allure indique sur quel navigateur, et quelle version, la suite a tourné, ainsi que l'adresse de la Grid
+
+L'information doit être produite automatiquement à chaque exécution, pas écrite à la main. Cherchez dans la documentation d'Allure d'où vient le contenu de ce widget.
+
+
+###  Partie 4 : La Grid dans la CI
+
+
+#### Exercice 4.1 : Un job sur la Grid
+
+
+- **Consigne** : Ajouter au workflow `selenium.yml` un second job, qui démarre la base de test et la Grid avec `grid.yaml`, puis lance toute la suite sur la Grid, en parallèle
+
+Ce job n'installe pas Chrome : les navigateurs sont dans les conteneurs. Les tests ne doivent démarrer qu'une fois la Grid prête à recevoir des sessions, et une pause d'une durée fixe n'est pas une solution acceptable.
+
+Les deux jobs doivent tourner en même temps.
+
+
+#### Exercice 4.2 : Les deux navigateurs
+
+
+- **Consigne** : Exécuter le job Grid une fois avec Chrome et une fois avec Firefox, sans dupliquer le job
+
+Renseignez-vous sur `strategy.matrix` dans la documentation de GitHub Actions. Un échec sur Firefox ne doit pas annuler l'exécution sur Chrome.
+
+
+#### Exercice 4.3 : Les résultats de chaque navigateur
+
+
+- **Consigne** : Faire en sorte que les résultats Allure de chaque exécution sur la Grid soient téléchargeables depuis la page du workflow, avec le nom du navigateur dans le nom de l'archive, y compris quand des tests ont échoué
+
+Seul le premier job (sans Grid) continue à publier le rapport sur GitHub Pages. Expliquez en commentaire dans le workflow pourquoi trois jobs ne peuvent pas publier chacun leur rapport sur la branche `gh-pages`.
+
+
+#### Exercice 4.4 : Comparer
+
+
+- **Consigne** : Noter dans le tableau du `README.md` la durée de chacun des trois jobs, lue dans l'onglet Actions
+
+Le job sur la Grid est-il plus rapide que le job local ? Expliquez pourquoi.
+
+
+###  Partie 5 : Nouveaux tests
+
+
+Ces tests s'écrivent en POM, annotés pour Allure. Ils doivent passer en local, et sur la Grid avec les deux navigateurs, en parallèle, sans `@Isolated`.
+
+
+#### Exercice 5.1 : Valeurs limites de la note
+
+
+- **Consigne** : Créer un test paramétré `testReviewRatingLimits()` dans `ReviewTest`
+
+| Note   | Résultat attendu                                     |
+|--------|------------------------------------------------------|
+| `0`    | commentaire enregistré                               |
+| `20`   | commentaire enregistré                               |
+| `-0.5` | erreur "La note doit être au minimum de 0"           |
+| `20.5` | erreur "La note doit être au maximum de 20"          |
+
+Chaque cas doit apparaître séparément dans le rapport, avec la note dans son nom.
+
+
+#### Exercice 5.2 : Refuser son propre commentaire
+
+
+- **Consigne** : Créer un test `testRefuseReview()` dans `ModerationTest`
+
+Ce que doit faire le test :
+- Se connecter avec `jacklynhyde` et publier un commentaire dont la description est unique
+- Se déconnecter, se connecter avec `admin` et afficher les commentaires "À modérer"
+- Refuser ce commentaire-là, et pas le premier de la liste, puis confirmer dans la pop-up
+- Vérifier le message "Le commentaire a bien été supprimé !" et que le commentaire n'apparaît plus
+
+
+#### Exercice 5.3 : Un modérateur ne commente pas
+
+
+- **Consigne** : Créer un test `testModeratorCannotAddReview()` dans `ReviewTest`
+
+Ce que doit faire le test :
+- Se connecter avec `admin` et ouvrir la fiche d'un jeu
+- Vérifier que le bouton d'ajout de commentaire n'existe pas
+
+
+#### Exercice 5.4 : S'inscrire avec un pseudo déjà pris
+
+
+Pour ne pas révéler quels comptes existent, l'application affiche le même message de succès que le pseudo soit libre ou non.
+
+- **Consigne** : Créer un test `testRegisterWithExistingNickname()` dans `RegisterTest`
+
+Ce que doit faire le test :
+- S'inscrire avec le pseudo `admin`, un nouvel email et un nouveau mot de passe
+- Vérifier que le message "Votre compte a été créé avec succès !" s'affiche
+- Vérifier qu'il est impossible de se connecter avec `admin` et ce nouveau mot de passe
+- Vérifier que la connexion avec `admin` / `123` fonctionne toujours
+
+
+#### Exercice 5.5 : Pas de script dans les commentaires
+
+
+- **Consigne** : Créer un test `testReviewIsEscaped()` dans `ReviewTest`
+
+Ce que doit faire le test :
+- Se connecter avec un joueur et publier un commentaire dont la description est `<script>alert('xss')</script>Super jeu`, suivie d'un texte unique
+- Vérifier qu'aucune pop-up JavaScript ne s'ouvre
+- Sur la page d'accueil, afficher le texte complet de ce commentaire et vérifier qu'il contient la balise `<script>` en texte
+
+
+#### Exercice 5.6 : Recherche insensible à la casse
+
+
+- **Consigne** : Créer un test paramétré `testSearchIsCaseInsensitive()` dans `SearchTest`
+
+Ce que doit faire le test :
+- Rechercher "craft", puis "CRAFT" et "CrAfT"
+- Vérifier que les recherches renvoient exactement les mêmes jeux, dans le même ordre
+
+
+#### Exercice 5.7 : Retirer le filtre de genre
+
+
+- **Consigne** : Créer un test `testRemoveGenreFilter()` dans `GameListTest`
+
+Ce que doit faire le test :
+- Ouvrir la liste des jeux filtrée sur le genre "FPS"
+- Vérifier que 4 jeux sont affichés, tous de genre "FPS"
+- Cliquer sur "Tous les genres" et vérifier que la pagination indique de nouveau 4 pages
+
+
+#### Exercice 5.8 : Le plus ancien
+
+
+- **Consigne** : Créer un test `testSortGamesByOldest()` dans `GameListTest`
+
+Ce que doit faire le test :
+- Trier les jeux par date de sortie croissante
+- Vérifier que le premier jeu est "StarCraft II"
+- Vérifier que les dates des jeux affichés sont dans l'ordre croissant
+
+
+#### Exercice 5.9 : L'icône du modérateur
+
+
+- **Consigne** : Créer un test `testModeratorIcon()` dans `LoginTest`
+
+Ce que doit faire le test :
+- Se connecter avec `admin` et vérifier que l'icône de modérateur est affichée à côté de son pseudo
+- Se déconnecter, se connecter avec `jacklynhyde` et vérifier que l'icône n'est pas affichée
+
+
+#### Exercice 5.10 : Aller aux commentaires
+
+
+- **Consigne** : Créer un test `testGoToReviews()` dans `GameTest`
+
+Ce que doit faire le test :
+- Ouvrir la fiche d'un jeu et cliquer sur "Les commentaires" dans le fil d'Ariane
+- Vérifier que l'URL se termine par `#game-reviews`
+- Vérifier que le titre "Commentaires" est visible à l'écran
