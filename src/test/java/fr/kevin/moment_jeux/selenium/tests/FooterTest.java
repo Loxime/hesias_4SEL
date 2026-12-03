@@ -10,6 +10,8 @@ import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.ResourceAccessMode;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,6 +19,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 @Feature("Footer")
+// Shared catalogue counts and ordering must stay stable while tests read them.
+@ResourceLock(value = "catalog", mode = ResourceAccessMode.READ)
+// Review changes can also affect the displayed rankings.
+@ResourceLock(value = "reviews", mode = ResourceAccessMode.READ)
 public class FooterTest extends BaseTest {
     @Test
     @DisplayName("Consulter les trois classements du pied de page")

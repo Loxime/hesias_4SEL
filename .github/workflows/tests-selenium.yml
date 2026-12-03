@@ -110,6 +110,11 @@ jobs:
           mkdir -p "$public_results"
           shopt -s nullglob
 
+          # Only the local job publishes a report; copy its browser metadata.
+          if [[ -f target/allure-results/environment.properties ]]; then
+            grep -E '^(Browser|Browser\.version|Grid)=' target/allure-results/environment.properties > "$public_results/environment.properties"
+          fi
+
           approved_images=()
           for image in target/allure-results/*-attachment.png target/allure-results/*-attachment.jpg; do
             name=${image##*/}
@@ -205,6 +210,46 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: target/allure-public-report
+
+  grid:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+      - name: Installer Java 25 Temurin
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Démarrer la base de test et la Grid
+        run: |
+          make up
+          make db-test
+          make grid-up
+          timeout 180 bash -c 'until curl -fsS http://127.0.0.1:4444/status | jq -e --arg browser "$1" '\''[.value.nodes[]? | select(.availability == "UP") | .slots[]? | select(.stereotype.browserName == $browser)] | length >= 4'\'' >/dev/null; do sleep 2; done' _ '${{ matrix.browser }}'
+      - name: Exécuter les tests sur la Grid
+        env:
+          GRID_URL: http://127.0.0.1:4444
+          BASE_URL: http://host.docker.internal:8082
+          BROWSER: ${{ matrix.browser }}
+          HEADLESS: 'true'
+        run: ./mvnw -B -ntp '-Dtest=fr.kevin.moment_jeux.selenium.tests.*Test' test
+      # Parallel jobs must not publish to gh-pages: concurrent pushes overwrite each other's report.
+      - name: Archiver les résultats Allure
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-grid-${{ matrix.browser }}
+          path: target/allure-results
+          if-no-files-found: warn
+      - name: Arrêter la Grid
+        if: ${{ always() }}
+        run: make grid-down
 
   deploy:
     needs: test

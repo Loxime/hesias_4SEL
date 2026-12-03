@@ -10,6 +10,8 @@ import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.ResourceAccessMode;
 
 import java.util.Comparator;
 
@@ -17,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Feature("Page d'accueil")
+// Review ordering must remain stable while it is inspected.
+@ResourceLock(value = "reviews", mode = ResourceAccessMode.READ)
 public class HomeTest extends BaseTest {
     @Test
     @DisplayName("Trier les avis par note dans les deux sens")

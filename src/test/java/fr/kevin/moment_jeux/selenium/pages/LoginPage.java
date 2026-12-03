@@ -55,6 +55,7 @@ public class LoginPage extends BasePage {
         protectStepParameters();
         fillCredentials(username, password);
         click(SUBMIT);
+        wait.until(org.openqa.selenium.support.ui.ExpectedConditions.urlContains("error"));
         return this;
     }
 

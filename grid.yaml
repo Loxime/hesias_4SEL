@@ -1,0 +1,29 @@
+services:
+  selenium-hub:
+    image: selenium/hub:4.54.0-20261124
+    ports:
+      - "127.0.0.1:4444:4444"
+
+  chrome:
+    image: selenium/node-chrome:4.54.0-20261124
+    shm_size: 2gb
+    depends_on: [selenium-hub]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      SE_EVENT_BUS_HOST: selenium-hub
+      SE_NODE_MAX_SESSIONS: 4
+      SE_NODE_OVERRIDE_MAX_SESSIONS: "true"
+      LANGUAGE: fr_FR:fr
+
+  firefox:
+    image: selenium/node-firefox:4.54.0-20261124
+    shm_size: 2gb
+    depends_on: [selenium-hub]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      SE_EVENT_BUS_HOST: selenium-hub
+      SE_NODE_MAX_SESSIONS: 4
+      SE_NODE_OVERRIDE_MAX_SESSIONS: "true"
+      LANGUAGE: fr_FR:fr

@@ -53,7 +53,7 @@ Prérequis : Java 25, Docker et `make`
    make start
    ```
 
-   Ça lance MariaDB (port 3306) et phpMyAdmin (http://localhost:8080). Au premier démarrage, le fichier `db_moment-jeux.sql` est importé automatiquement
+   Ça lance MariaDB (port local 3307) et phpMyAdmin (http://localhost:8100). Au premier démarrage, le fichier `db_moment-jeux.sql` est importé automatiquement
 
 2. Lancer l'application :
 
@@ -105,3 +105,65 @@ public est consultable sur GitHub Pages.
 | `make logs`    | affiche les logs                                      |
 | `make db`      | réimporte le dump SQL dans la base existante          |
 | `make reset`   | supprime les données et repart d'une base propre      |
+
+### Jour 4 : parallélisme et Selenium Grid
+
+JUnit exécute les méthodes et les classes sur quatre threads par défaut. Chaque
+méthode reçoit sa propre instance de test et son navigateur ; Spring partage le
+contexte applicatif. Les verrous de ressources protègent les listes et comptes
+partagés pendant les modifications. Les tests utilisent des UUID et nettoient
+leurs propres données.
+Pour une mesure avec un autre nombre de threads, passer à Maven les propriétés
+`-Djunit.jupiter.execution.parallel.config.fixed.parallelism=N` et
+`-Djunit.jupiter.execution.parallel.config.fixed.max-pool-size=N`. Pour la
+référence séquentielle, utiliser `-Djunit.jupiter.execution.parallel.enabled=false`.
+
+Lors de la première exécution Grid, `testRefuseReview` échouait en réappliquant
+un filtre déjà actif : l'URL attendue ne correspondait plus à l'URL affichée.
+Le scénario revient maintenant à l'accueil avant de filtrer à nouveau. Une
+exécution ultérieure a subi des délais d'attente de sessions WebDriver ; elle
+ne constitue pas une mesure de stabilité.
+Sur Firefox, deux tests du pied de page lisaient le nouvel onglet avant que sa
+navigation soit terminée. Le Page Object attend désormais l'URL de destination.
+Une relance Chrome a aussi révélé une lecture trop précoce de l'URL après un
+échec de connexion ; le Page Object attend maintenant la redirection d'erreur.
+
+La Grid fonctionne indépendamment de la base :
+
+```bash
+make up
+make db-test
+make grid-up
+GRID_URL=http://localhost:4444 BASE_URL=http://host.docker.internal:8082 BROWSER=chrome HEADLESS=true \
+  ./mvnw -B -ntp '-Dtest=fr.kevin.moment_jeux.selenium.tests.*Test' test
+make grid-down
+```
+
+La console de la Grid est accessible sur http://localhost:4444. Remplacer
+`chrome` par `firefox` pour l'autre navigateur. Sans `GRID_URL`, le navigateur
+est lancé localement. `BASE_URL` vaut par défaut `http://localhost:8082`.
+Le fichier `environment.properties` du rapport Allure indique automatiquement
+le navigateur, sa version et la Grid utilisée.
+
+Chaque nœud offre quatre sessions. Si elles sont toutes occupées, la Grid place
+les demandes supplémentaires en file d'attente jusqu'à la libération d'une
+session. Augmenter les places d'un nœud consomme davantage de ressources sur le
+même conteneur ; ajouter des nœuds permet aussi de répartir cette charge.
+
+| Exécution | Durée |
+|-----------|-------|
+| Local, 1 thread | Non mesurée |
+| Local, 2 threads | Non mesurée |
+| Local, 4 threads | Non mesurée |
+| Local, 6 threads | Non mesurée |
+| Grid Chrome, 4 threads | 1 min 52 s (Maven `clean test`, conteneur Java 25) |
+| Grid Firefox, 4 threads | 3 min 55 s (Maven `clean test`, conteneur Java 25) |
+| CI local / Grid Chrome / Grid Firefox | Non mesurée |
+
+Après correction, trois exécutions consécutives sur la Grid Chrome à quatre
+threads ont réussi (61 tests chacune), avec réinitialisation de la base de test
+avant chaque exécution : 1 min 55 s, 1 min 41 s et 1 min 40 s.
+
+Les mesures et la comparaison des gains restent à relever sur une même machine,
+avec la base de test remise à zéro avant chaque exécution ; les durées CI doivent
+être lues dans GitHub Actions après publication.

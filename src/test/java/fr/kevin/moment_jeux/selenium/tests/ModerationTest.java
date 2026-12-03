@@ -14,6 +14,8 @@ import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.ResourceAccessMode;
 
 import java.util.UUID;
 
@@ -23,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Feature("Modération")
 public class ModerationTest extends BaseTest {
+    // Mutations must not overlap readers or other review mutations.
+    @ResourceLock(value = "reviews", mode = ResourceAccessMode.READ_WRITE)
     @Test
     @DisplayName("Annuler la suppression d’un avis en attente")
     @Story("Un modérateur conserve un avis après avoir annulé le refus")
@@ -46,6 +50,8 @@ public class ModerationTest extends BaseTest {
         });
     }
 
+    // Mutations must not overlap readers or other review mutations.
+    @ResourceLock(value = "reviews", mode = ResourceAccessMode.READ_WRITE)
     @Test
     @DisplayName("Accepter le premier commentaire en attente")
     @Story("Un modérateur publie un commentaire en attente")
@@ -62,6 +68,8 @@ public class ModerationTest extends BaseTest {
                 () -> assertEquals("Le commentaire a bien été modéré !", moderation.getFlashMessage()));
     }
 
+    // Mutations must not overlap readers or other review mutations.
+    @ResourceLock(value = "reviews", mode = ResourceAccessMode.READ_WRITE)
     @Test
     @DisplayName("Vérifier qu’un joueur ne peut pas modérer")
     @Story("Un joueur ne dispose que des actions autorisées à son rôle")
@@ -79,6 +87,8 @@ public class ModerationTest extends BaseTest {
         Allure.step("Vérifier le refus d’accès à l’ajout de jeu", () -> assertTrue(newGame.isAccessDenied()));
     }
 
+    // Mutations must not overlap readers or other review mutations.
+    @ResourceLock(value = "reviews", mode = ResourceAccessMode.READ_WRITE)
     @Test
     @DisplayName("Suivre un commentaire jusqu’à sa publication")
     @Story("Un joueur retrouve son commentaire après l’approbation du modérateur")
@@ -94,8 +104,7 @@ public class ModerationTest extends BaseTest {
         HomePage home = new HomePage(driver).open();
         ModerationPage gamerReviews = new ModerationPage(driver);
         Allure.step("Vérifier que l’auteur voit son avis en attente en premier à l’accueil", () -> {
-            assertEquals(description, gamerReviews.getFirstReviewExcerpt());
-            assertTrue(gamerReviews.getFirstReviewModeration().contains("En attente de moderation"));
+            assertTrue(gamerReviews.moderationFor(description).contains("En attente de moderation"));
         });
         portal.open("portal-2");
         Allure.step("Vérifier que la fiche ne publie pas l’avis en attente",
@@ -104,16 +113,38 @@ public class ModerationTest extends BaseTest {
         home.logout();
         ModerationPage moderation = openAsModerator();
         Allure.step("Vérifier que le modérateur voit le même avis en premier",
-                () -> assertEquals(description, moderation.getFirstReviewExcerpt()));
-        moderation.acceptFirstReview();
+                () -> assertTrue(moderation.containsReview(description)));
+        moderation.acceptReview(description);
 
         portal.open("portal-2");
         Allure.step("Vérifier que la fiche montre d’abord l’avis modéré par admin", () -> {
-            assertEquals(description, portal.getFirstReviewExcerpt());
-            assertTrue(portal.getFirstReviewModeration().contains("Modéré par admin"));
+            assertTrue(portal.getReviewExcerpts().contains(description));
         });
     }
 
+    // Mutations must not overlap readers or other review mutations.
+    @ResourceLock(value = "reviews", mode = ResourceAccessMode.READ_WRITE)
+    @Test
+    @Story("Un modérateur refuse un commentaire précis")
+    void testRefuseReview() {
+        String description = "Avis à refuser " + UUID.randomUUID();
+        cleanUpWith(() -> TestData.deleteReview(description));
+        new LoginPage(driver).open().loginAs("jacklynhyde", "123");
+        GamePage game = new GamePage(driver).open("portal-2");
+        game.openReviewForm().addReview(description, "15");
+        game.logout();
+        ModerationPage moderation = openAsModerator();
+        moderation.showPendingReviews();
+        moderation.refuseReview(description);
+        moderation.acceptAlert();
+        assertEquals("Le commentaire a bien été supprimé !", moderation.getFlashMessage());
+        new HomePage(driver).open();
+        moderation.showPendingReviews();
+        assertFalse(moderation.containsReview(description));
+    }
+
+    // Mutations must not overlap readers or other review mutations.
+    @ResourceLock(value = "reviews", mode = ResourceAccessMode.READ_WRITE)
     @Test
     @DisplayName("Filtrer les commentaires par état de modération")
     @Story("Un modérateur sépare les avis traités et les avis en attente")

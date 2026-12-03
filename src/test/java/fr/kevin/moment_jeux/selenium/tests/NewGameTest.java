@@ -13,6 +13,8 @@ import io.qameta.allure.Story;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.ResourceAccessMode;
 
 import java.time.LocalDate;
 import java.nio.file.Path;
@@ -33,6 +35,8 @@ public class NewGameTest extends BaseTest {
         newGamePage.open();
     }
 
+    // Prevent catalogue changes during tests that depend on its contents.
+    @ResourceLock(value = "catalog", mode = ResourceAccessMode.READ_WRITE)
     @Test
     @DisplayName("Choisir le genre, la classification et l’éditeur")
     @Story("Un administrateur renseigne la fiche d’un jeu")
@@ -48,6 +52,8 @@ public class NewGameTest extends BaseTest {
         });
     }
 
+    // Prevent catalogue changes during tests that depend on its contents.
+    @ResourceLock(value = "catalog", mode = ResourceAccessMode.READ_WRITE)
     @Test
     @DisplayName("Ajouter et retirer des plateformes")
     @Story("Un administrateur précise où le jeu est disponible")
@@ -68,6 +74,8 @@ public class NewGameTest extends BaseTest {
         });
     }
 
+    // Prevent catalogue changes during tests that depend on its contents.
+    @ResourceLock(value = "catalog", mode = ResourceAccessMode.READ_WRITE)
     @Test
     @DisplayName("Refuser une fiche sans plateforme")
     @Story("Un administrateur corrige une fiche incomplète")
@@ -83,6 +91,8 @@ public class NewGameTest extends BaseTest {
         });
     }
 
+    // Prevent catalogue changes during tests that depend on its contents.
+    @ResourceLock(value = "catalog", mode = ResourceAccessMode.READ_WRITE)
     @Test
     @DisplayName("Créer un jeu complet")
     @Story("Un modérateur ajoute un jeu au catalogue")
@@ -102,6 +112,8 @@ public class NewGameTest extends BaseTest {
         });
     }
 
+    // Prevent catalogue changes during tests that depend on its contents.
+    @ResourceLock(value = "catalog", mode = ResourceAccessMode.READ_WRITE)
     @Test
     @DisplayName("Rechercher un jeu nouvellement créé")
     @Story("Un modérateur retrouve sa nouvelle fiche depuis la recherche")
@@ -120,6 +132,8 @@ public class NewGameTest extends BaseTest {
         });
     }
 
+    // Prevent catalogue changes during tests that depend on its contents.
+    @ResourceLock(value = "catalog", mode = ResourceAccessMode.READ_WRITE)
     @Test
     @DisplayName("Téléverser la couverture d’un jeu")
     @Story("Un modérateur illustre la fiche du jeu qu’il vient de créer")

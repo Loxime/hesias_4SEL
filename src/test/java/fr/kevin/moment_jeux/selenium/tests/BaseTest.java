@@ -13,12 +13,22 @@ import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.firefox.FirefoxDriver;
+import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.remote.RemoteWebDriver;
+import org.openqa.selenium.remote.LocalFileDetector;
+import org.openqa.selenium.Dimension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
 import java.util.Map;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -55,29 +65,66 @@ public abstract class BaseTest {
     };
 
     @BeforeEach
-    public void setUp() {
+    public void setUp() throws IOException {
         String datasource = environment.getRequiredProperty("spring.datasource.url");
         TestData.verifyTestUrl(datasource);
+
         if (!datasource.equals(TestData.property("spring.datasource.url"))) {
             throw new IllegalStateException("Spring and cleanup must use the same test datasource");
         }
+
         boolean headless = Boolean.parseBoolean(System.getenv("HEADLESS"));
-        ChromeOptions options = new ChromeOptions();
-        String chromeBinary = System.getenv("SELENIUM_CHROME_BINARY");
-        if (chromeBinary != null && !chromeBinary.isBlank()) {
-            options.setBinary(chromeBinary);
+        String browser = System.getenv().getOrDefault("BROWSER", "chrome");
+        String gridUrl = System.getenv("GRID_URL");
+
+        if ("chrome".equalsIgnoreCase(browser)) {
+            ChromeOptions options = new ChromeOptions();
+            String chromeBinary = System.getenv("SELENIUM_CHROME_BINARY");
+
+            if (chromeBinary != null && !chromeBinary.isBlank() && (gridUrl == null || gridUrl.isBlank())) {
+                options.setBinary(chromeBinary);
+            }
+
+            options.setExperimentalOption("prefs", Map.of("profile.password_manager_leak_detection", false));
+            options.addArguments("--lang=fr-FR");
+
+            if (headless) options.addArguments("--headless=new");
+            driver = gridUrl == null || gridUrl.isBlank() ? new ChromeDriver(options)
+                    : new RemoteWebDriver(URI.create(gridUrl).toURL(), options);
+
+        } else if ("firefox".equalsIgnoreCase(browser)) {
+            FirefoxOptions options = new FirefoxOptions();
+            options.addPreference("intl.accept_languages", "fr-FR,fr");
+
+            if (headless) options.addArguments("-headless");
+
+            driver = gridUrl == null || gridUrl.isBlank() ? new FirefoxDriver(options)
+                    : new RemoteWebDriver(URI.create(gridUrl).toURL(), options);
+
+        } else {
+            throw new IllegalArgumentException("Unsupported browser: " + browser);
         }
-        // Disable the check passsword security from the web browser
-        options.setExperimentalOption("prefs", Map.of(
-                "profile.password_manager_leak_detection", false
-        ));
-        if (headless) {
-            options.addArguments("--headless", "--window-size=1920,1080");
+
+        if (gridUrl != null && !gridUrl.isBlank()) {
+            ((RemoteWebDriver) driver).setFileDetector(new LocalFileDetector());
         }
-        driver = new ChromeDriver(options);
-        if (!headless) {
-            driver.manage().window().maximize();
+
+        driver.manage().window().setSize(new Dimension(1920, 1080));
+        writeEnvironment((RemoteWebDriver) driver, gridUrl);
+    }
+
+    private static synchronized void writeEnvironment(RemoteWebDriver browser, String gridUrl) throws IOException {
+        Path directory = Path.of(System.getProperty("allure.results.directory", "target/allure-results"));
+        Files.createDirectories(directory);
+        Properties properties = new Properties();
+        properties.setProperty("Browser", browser.getCapabilities().getBrowserName());
+        properties.setProperty("Browser.version", browser.getCapabilities().getBrowserVersion());
+        properties.setProperty("Grid", gridUrl == null || gridUrl.isBlank() ? "local" : gridUrl);
+
+        try (var output = Files.newOutputStream(directory.resolve("environment.properties"))) {
+            properties.store(output, null);
         }
+
     }
 
     @AfterEach

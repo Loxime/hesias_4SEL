@@ -6,7 +6,7 @@ services:
       MARIADB_ROOT_PASSWORD: root
       MARIADB_DATABASE: db_momentjeux
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3307:3306"
     volumes:
       - ./.docker/mariadb:/var/lib/mysql
       - ./db_moment-jeux.sql:/docker-entrypoint-initdb.d/01-db_moment-jeux.sql:ro
@@ -24,7 +24,7 @@ services:
       PMA_USER: root
       PMA_PASSWORD: root
     ports:
-      - "8080:80"
+      - "127.0.0.1:8100:80"
     depends_on:
       mariadb:
         condition: service_healthy

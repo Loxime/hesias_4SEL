@@ -5,6 +5,7 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.Actions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import java.util.List;
 import java.util.Set;
@@ -74,11 +75,13 @@ public class Footer extends BasePage {
     private void openLink(By locator, int index) {
         Set<String> existing = driver.getWindowHandles();
         WebElement link = links(locator).get(index);
+        String target = link.getDomProperty("href");
         scrollToCenter(link);
         link.click();
         String newTab = wait.until(browser -> browser.getWindowHandles().stream()
                 .filter(handle -> !existing.contains(handle)).findFirst().orElse(null));
         driver.switchTo().window(newTab);
+        wait.until(ExpectedConditions.urlToBe(target));
     }
 
 }

@@ -26,6 +26,26 @@ public class GameListPage extends AuthenticatedPage {
         return this;
     }
 
+    public GameListPage openGenre(String genre) {
+        goTo("/jeu?genre=" + genre);
+        return this;
+    }
+
+    public void removeGenreFilter() {
+        clickAndWaitReload(By.cssSelector("a[title='Retirer ce filtre']"));
+    }
+
+    public GameListPage sortByOldest() {
+        clickAndWaitReload(By.cssSelector("a[data-my-sortable='sort=publishedAt,asc']"));
+        return this;
+    }
+
+    public List<java.time.LocalDate> getReleaseDates() {
+        var format = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        return getTexts(By.cssSelector(".main-game-card .game-card > div:nth-child(3) > p:nth-child(1)"))
+                .stream().map(date -> java.time.LocalDate.parse(date, format)).toList();
+    }
+
     public List<String> getGameNames() {
         waitVisible(gameNames);
         return getTexts(gameNames);

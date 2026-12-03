@@ -10,12 +10,35 @@ import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.ResourceAccessMode;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Feature("Catalogue des jeux")
+// Shared catalogue counts and ordering must stay stable while tests read them.
+@ResourceLock(value = "catalog", mode = ResourceAccessMode.READ)
 public class GameListTest extends BaseTest {
+    @Test
+    @Story("Un joueur retire le filtre de genre")
+    void testRemoveGenreFilter() {
+        GameListPage games = openCatalogue().openGenre("fps");
+        assertEquals(4, games.getGameNames().size());
+        assertTrue(games.getGameGenres().stream().allMatch("FPS"::equals));
+        games.removeGenreFilter();
+        assertEquals("page 1 sur 4", games.getPaginationText());
+    }
+
+    @Test
+    @Story("Un joueur trie les jeux du plus ancien au plus récent")
+    void testSortGamesByOldest() {
+        GameListPage games = openCatalogue().sortByOldest();
+        assertEquals("StarCraft II", games.getGameNames().getFirst());
+        var dates = games.getReleaseDates();
+        assertEquals(dates.stream().sorted().toList(), dates);
+    }
     @Test
     @DisplayName("Afficher la première page")
     @Story("Un joueur découvre les jeux récents")

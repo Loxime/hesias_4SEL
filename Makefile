@@ -30,6 +30,12 @@ ps:
 logs:
 	$(DC) logs -f
 
+grid-up:
+	$(DC) -f grid.yaml up -d
+
+grid-down:
+	$(DC) -f grid.yaml down
+
 db:
 	$(DC) exec -T mariadb mariadb -uroot -proot --init-command="SET FOREIGN_KEY_CHECKS=0" db_momentjeux < db_moment-jeux.sql
 

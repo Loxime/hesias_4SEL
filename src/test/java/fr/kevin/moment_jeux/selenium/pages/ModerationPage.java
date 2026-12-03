@@ -86,4 +86,51 @@ public class ModerationPage extends AuthenticatedPage {
     private WebElement firstReview() {
         return waitVisible(REVIEW_CARDS);
     }
+
+    private WebElement reviewByDescription(String description) {
+        while (true) {
+            var matches = driver.findElements(REVIEW_CARDS).stream()
+                    .filter(card -> card.findElement(By.cssSelector("p.review-description.user-text"))
+                            .getDomProperty("textContent").strip().equals(description)).toList();
+            if (!matches.isEmpty()) return matches.getFirst();
+            By next = By.cssSelector(".pagination a.next");
+            if (!isPresent(next)) throw new IllegalStateException("Review not found: " + description);
+            clickAndWaitReload(next);
+        }
+    }
+
+    public String moderationFor(String description) {
+        return reviewByDescription(description).findElement(By.tagName("figcaption")).getText();
+    }
+
+    public void acceptReview(String description) {
+        WebElement button = reviewByDescription(description).findElement(ACCEPT);
+        scrollToCenter(button);
+        button.click();
+        wait.until(ExpectedConditions.stalenessOf(button));
+    }
+
+    public void refuseReview(String description) {
+        WebElement button = reviewByDescription(description).findElement(By.cssSelector("a[title='Refuser']"));
+        scrollToCenter(button);
+        button.click();
+    }
+
+    public boolean containsReview(String description) {
+        try {
+            reviewByDescription(description);
+            return true;
+        } catch (IllegalStateException absent) {
+            return false;
+        }
+    }
+
+    public String expandReview(String description) {
+        WebElement card = reviewByDescription(description);
+        WebElement excerpt = card.findElement(By.cssSelector("p.review-description:not(.user-text)"));
+        scrollToCenter(excerpt);
+        excerpt.click();
+        return wait.until(ExpectedConditions.visibilityOf(card.findElement(
+                By.cssSelector("p.review-description.user-text")))).getText();
+    }
 }

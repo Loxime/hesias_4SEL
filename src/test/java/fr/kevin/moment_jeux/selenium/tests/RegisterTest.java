@@ -27,6 +27,17 @@ public class RegisterTest extends BaseTest {
 
     private RegisterPage registerPage;
 
+    @Test
+    @Story("Une inscription avec un pseudo existant protège le compte")
+    void testRegisterWithExistingNickname() {
+        String email = UUID.randomUUID() + "@example.com";
+        cleanUpWith(() -> TestData.deleteAccount("admin", email));
+        LoginPage login = registerPage.fillForm("admin", email, BIRTH_DATE, PASSWORD).submit();
+        assertEquals("Votre compte a été créé avec succès !", login.getFlashMessage());
+        assertTrue(login.loginExpectingError("admin", PASSWORD).hasLoginError());
+        assertEquals("admin", login.open().loginAs("admin", "123").getLoggedUserName());
+    }
+
     @BeforeEach
     void openRegistration() {
         registerPage = new RegisterPage(driver).open();

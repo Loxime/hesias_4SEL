@@ -84,6 +84,10 @@ public class GamePage extends AuthenticatedPage {
         return isVisible(REVIEW_FORM);
     }
 
+    public boolean hasAddReviewButton() {
+        return isPresent(OPEN_REVIEW);
+    }
+
     public List<String> getReviewFormErrors() {
         return getTexts(By.cssSelector("#reviewDto .invalid-feedback"));
     }

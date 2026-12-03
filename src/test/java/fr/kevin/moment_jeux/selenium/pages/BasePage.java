@@ -18,7 +18,8 @@ import java.time.LocalDate;
 
 public abstract class BasePage {
 
-    protected static final String BASE_URL = "http://localhost:" + TestData.property("server.port");
+    protected static final String BASE_URL = System.getenv().getOrDefault("BASE_URL",
+            "http://localhost:" + TestData.property("server.port"));
     private static final By FLASH_MESSAGE = By.cssSelector(".alert");
 
     protected final WebDriver driver;

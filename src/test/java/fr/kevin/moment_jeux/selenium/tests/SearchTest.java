@@ -11,8 +11,11 @@ import io.qameta.allure.Story;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.ResourceAccessMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -21,8 +24,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Feature("Recherche")
+// Shared catalogue counts and ordering must stay stable while tests read them.
+@ResourceLock(value = "catalog", mode = ResourceAccessMode.READ)
 public class SearchTest extends BaseTest {
     private SearchBar searchBar;
+
+    @ParameterizedTest(name = "Recherche {0}")
+    @ValueSource(strings = {"craft", "CRAFT", "CrAfT"})
+    @Story("La recherche ignore la casse")
+    void testSearchIsCaseInsensitive(String query) {
+        var expected = searchBar.search("craft").getResultNames();
+        searchBar.close();
+        assertEquals(expected, searchBar.search(query).getResultNames());
+    }
 
     @BeforeEach
     void openSearch() {
