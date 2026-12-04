@@ -172,6 +172,25 @@
 					<reportVersion>2.46.1</reportVersion>
 				</configuration>
 			</plugin>
+			<plugin>
+				<groupId>org.pitest</groupId>
+				<artifactId>pitest-maven</artifactId>
+				<version>1.30.1</version>
+				<configuration>
+					<targetClasses><param>fr.kevin.moment_jeux.utils.Slugger*</param><param>fr.kevin.moment_jeux.utils.JspUtils*</param></targetClasses>
+					<targetTests><param>fr.kevin.moment_jeux.unit.*</param></targetTests>
+					<outputFormats><param>HTML</param><param>XML</param></outputFormats>
+					<timestampedReports>false</timestampedReports>
+					<threads>2</threads>
+				</configuration>
+				<dependencies>
+					<dependency>
+						<groupId>org.pitest</groupId>
+						<artifactId>pitest-junit5-plugin</artifactId>
+						<version>1.2.3</version>
+					</dependency>
+				</dependencies>
+			</plugin>
 		</plugins>
 	</build>
 

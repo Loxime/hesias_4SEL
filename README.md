@@ -248,3 +248,28 @@ page ni contenu de formulaire n'est publié dans le rapport public.
 Le test échoue si axe-core détecte une violation. Le rapport est néanmoins
 généré et publié. Un audit automatisé ne remplace pas les vérifications
 manuelles de l'accessibilité.
+
+## Tests de mutation avec PITest
+
+PITest modifie temporairement des instructions en mémoire, puis relance les
+tests qui couvrent ces instructions. Un mutant « tué » a été détecté par un
+test ; un mutant « survivant » ne l'a pas été. Un mutant « sans couverture »
+se trouve sur une partie du code non exécutée par les tests sélectionnés.
+
+```bash
+make pitest
+```
+
+La commande utilise le conteneur Maven Java 25 et le cache Maven partagé avec
+Gatling. Elle lance d'abord les tests unitaires, puis l'analyse PITest. Le
+rapport détaillé se trouve dans `target/pit-reports/index.html`. Le périmètre
+initial est limité aux classes `Slugger` et `JspUtils` et à leurs tests
+unitaires ; le score ne représente donc pas l'ensemble du projet. Les tests
+Selenium ne sont pas rejoués pour chaque mutant.
+
+En CI, l'artefact `pitest-report` conserve le rapport complet. La suite « Tests
+de mutation » d'Allure indique les nombres de mutants tués, survivants, sans
+couverture et en dépassement de délai, ainsi que les erreurs d'analyse. Aucun
+seuil de score n'est fixé pour cette première mesure : les résultats servent à
+identifier les tests à renforcer avant de définir un objectif adapté. Une
+exécution échoue si les tests unitaires ou l'analyse PITest échouent.

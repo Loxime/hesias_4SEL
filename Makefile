@@ -69,3 +69,8 @@ gatling:
 
 gatling-down:
 	$(GATLING_DC) down
+
+.PHONY: pitest
+pitest:
+	mkdir -p .docker/gatling-m2
+	$(GATLING_DC) run --rm --no-deps -w /workspace gatling mvn -B -ntp -Dmaven.repo.local=/workspace/.docker/gatling-m2 '-Dtest=fr.kevin.moment_jeux.unit.*Test' test org.pitest:pitest-maven:mutationCoverage

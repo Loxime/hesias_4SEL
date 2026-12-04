@@ -10,6 +10,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  pitest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+      - name: Vérifier la synthèse PITest
+        run: python3 .github/scripts/test_pitest_summary.py
+      - name: Exécuter PITest
+        id: mutation
+        run: |
+          echo "started=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
+          make pitest
+      - name: Préparer la synthèse pour Allure
+        if: ${{ always() && steps.mutation.outputs.started != '' }}
+        run: python3 .github/scripts/pitest_summary.py target/pit-reports/mutations.xml target/pitest-summary/pitest-result.json '${{ steps.mutation.outputs.started }}' "$(date +%s%3N)"
+      - name: Archiver la synthèse PITest
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pitest-summary
+          path: target/pitest-summary/
+          if-no-files-found: warn
+      - name: Archiver le rapport PITest
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pitest-report
+          path: target/pit-reports/
+          if-no-files-found: warn
+
   gatling:
     runs-on: ubuntu-latest
     steps:
@@ -44,7 +74,7 @@ jobs:
         run: make gatling-down
 
   test:
-    needs: gatling
+    needs: [gatling, pitest]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -120,6 +150,14 @@ jobs:
           name: gatling-summary
           path: target/gatling-summary
 
+      - name: Récupérer la synthèse PITest
+        if: ${{ !cancelled() }}
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: pitest-summary
+          path: target/pitest-summary
+
       - name: Récupérer l’historique Allure
         id: history
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (steps.selenium.outcome == 'success' || steps.selenium.outcome == 'failure') }}
@@ -149,6 +187,7 @@ jobs:
         env:
           ALLURE_PUBLIC_SCREENSHOT_SHA256: ${{ vars.ALLURE_PUBLIC_SCREENSHOT_SHA256 }}
           GATLING_JOB_RESULT: ${{ needs.gatling.result }}
+          PITEST_JOB_RESULT: ${{ needs.pitest.result }}
         run: |
           public_results=target/allure-public-results
           mkdir -p "$public_results"
@@ -241,6 +280,22 @@ jobs:
             --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             '.status = $status | .links = [{name:"Exécution CI et rapport Gatling",url:$url,type:"link"}]' \
             "$summary" > "$public_results/gatling-result.json"
+
+          case "$PITEST_JOB_RESULT" in
+            success) pitest_status=passed ;;
+            failure) pitest_status=failed ;;
+            *) pitest_status=broken ;;
+          esac
+          summary=target/pitest-summary/pitest-result.json
+          if [[ ! -s "$summary" ]]; then
+            pitest_status=broken
+            mkdir -p "$(dirname "$summary")"
+            jq -n '{uuid:"pitest-mutations",historyId:"pitest-mutations",name:"PITest : analyse de mutations",fullName:"pitest.mutationCoverage",stage:"finished",description:"Mesures PITest indisponibles.",labels:[{name:"suite",value:"Tests de mutation"}]}' > "$summary"
+          fi
+          jq --arg status "$pitest_status" \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '.status = $status | .links = [{name:"Exécution CI et rapport PITest",url:$url,type:"link"}]' \
+            "$summary" > "$public_results/pitest-result.json"
           ./mvnw -B -ntp -Dallure.results.directory=allure-public-results \
             -Dallure.report.directory=target/allure-public-report allure:report
           test -s target/allure-public-report/index.html
