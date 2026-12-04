@@ -142,6 +142,14 @@ jobs:
           grep -Ei 'sandbox|apparmor|namespace|shared librar|DevToolsActivePort|Chrome instance exited|only supports Chrome version' \
             "$RUNNER_TEMP/chromedriver.log" "$RUNNER_TEMP/selenium-chrome.log" || true
 
+      - name: Archiver le rapport axe-core Java
+        if: ${{ !cancelled() && (steps.selenium.outcome == 'success' || steps.selenium.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: axe-core-java-report
+          path: target/axe-core-report/
+          if-no-files-found: warn
+
       - name: Récupérer les mesures Gatling
         if: ${{ !cancelled() }}
         uses: actions/download-artifact@v4
@@ -192,6 +200,8 @@ jobs:
           public_results=target/allure-public-results
           mkdir -p "$public_results"
           shopt -s nullglob
+          axe_report=false
+          if [[ -s target/axe-core-report/index.html ]]; then axe_report=true; fi
 
           # Only the local job publishes a report; copy its browser metadata.
           if [[ -f target/allure-results/environment.properties ]]; then
@@ -217,7 +227,7 @@ jobs:
           approved=$(jq -cn '$ARGS.positional' --args "${approved_images[@]}")
 
           for result in target/allure-results/*-result.json target/allure-results/*-container.json; do
-            jq --argjson approved "$approved" '
+            jq --argjson approved "$approved" --argjson axe_report "$axe_report" '
               def diagnostic:
                 (.trace // "" | split("\n")) as $lines |
                 {
@@ -261,7 +271,10 @@ jobs:
               else . end) |
               if $invocation == null then .
               else .parameters = [{name: "Cas", value: $invocation, mode: "hidden"}]
-              end
+              end |
+              if $axe_report and any(.labels[]?; .name == "testClass" and .value == "fr.kevin.moment_jeux.selenium.tests.AccessibilityTest") then
+                .links = [{name:"Rapport axe-core détaillé",url:"axe-core-report/index.html",type:"link"}]
+              else . end
             ' "$result" > "$public_results/${result##*/}"
           done
           # Result generated from trusted workflow metadata, not raw Gatling output.
@@ -299,6 +312,10 @@ jobs:
           ./mvnw -B -ntp -Dallure.results.directory=allure-public-results \
             -Dallure.report.directory=target/allure-public-report allure:report
           test -s target/allure-public-report/index.html
+          if [[ "$axe_report" == true ]]; then
+            mkdir -p target/allure-public-report/axe-core-report
+            cp target/axe-core-report/index.html target/allure-public-report/axe-core-report/index.html
+          fi
 
       - name: Archiver le rapport Allure
         if: ${{ !cancelled() && steps.allure.outcome == 'success' }}

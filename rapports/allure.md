@@ -35,11 +35,13 @@ Le rapport publié depuis `main` est accessible sur
 [GitHub Pages](https://loxime.github.io/hesias_4SEL/). Dans **Suites**, la suite
 « Performance » contient la synthèse Gatling et « Tests de mutation » celle de
 PITest. L'audit axe-core apparaît parmi les tests Selenium, avec une étape par
-page auditée.
+page auditée et un lien vers son rapport HTML Java distinct.
 
 La CI conserve aussi le rapport dans l'artefact `allure-report`, y compris pour
 une exécution manuelle sur une autre branche. Les rapports complets des outils
 restent dans leurs propres artefacts `gatling-report` et `pitest-report`.
+Le rapport axe-core Java est conservé dans `axe-core-java-report` et publié sur
+`main` sous `axe-core-report/index.html` à côté d'Allure.
 
 Pour générer un rapport local à partir de résultats existants, le plugin du
 projet peut être invoqué avec `./mvnw allure:report` ; la cible existante

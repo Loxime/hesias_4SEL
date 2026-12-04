@@ -46,6 +46,14 @@ axe-core » puis développer les étapes « Audit axe-core ». Les résultats
 automatiques de l'audit sont visibles page par page. Les détails et captures
 publiés restent soumis au filtrage du rapport public.
 
+Un rapport HTML distinct est créé dans `target/axe-core-report/index.html`.
+Il présente les règles en violation et les vérifications manuelles pour chaque
+état réellement audité, y compris si le test échoue. Il indique si le parcours
+est incomplet et ne contient ni HTML de page, ni sélecteurs, ni valeurs saisies.
+En CI, ce rapport est archivé dans `axe-core-java-report`. Sur `main`, il est
+publié à l'adresse [axe-core-report/index.html](https://loxime.github.io/hesias_4SEL/axe-core-report/index.html)
+et lié depuis le test d'accessibilité d'Allure.
+
 ## Limites
 
 Une absence de violation détectée n'est pas une certification de conformité.

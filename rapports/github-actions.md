@@ -28,10 +28,13 @@ de l'étape Selenium, sous réserve que les étapes nécessaires aient pu démar
 
 ## Rapports et publication
 
-L'exécution conserve notamment les artefacts `gatling-report`, `pitest-report`
-et `allure-report`. Les synthèses Gatling et PITest sont ajoutées au rapport
-Allure principal ; leurs rapports HTML détaillés restent dans leurs artefacts
-respectifs.
+L'exécution conserve notamment les artefacts `gatling-report`, `pitest-report`,
+`axe-core-java-report` et `allure-report`. Les synthèses Gatling et PITest sont
+ajoutées au rapport Allure principal ; leurs rapports HTML détaillés restent
+dans leurs artefacts respectifs.
+
+Le rapport axe-core Java est produit par le test d'accessibilité ; il est
+archivé séparément et inclus dans le site publié avec Allure sur `main`.
 
 Sur `main`, le workflow récupère l'historique depuis `gh-pages`, prépare et
 archive le rapport, puis le déploie sur

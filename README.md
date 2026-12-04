@@ -249,6 +249,15 @@ Le test échoue si axe-core détecte une violation. Le rapport est néanmoins
 généré et publié. Un audit automatisé ne remplace pas les vérifications
 manuelles de l'accessibilité.
 
+L'audit génère également un rapport HTML distinct dans
+`target/axe-core-report/index.html`, y compris si des violations sont détectées.
+Il présente les règles par page sans inclure le HTML des pages, les sélecteurs
+des éléments ou les données saisies. En CI, il est conservé dans l'artefact
+`axe-core-java-report`. Sur `main`, il est publié à côté d'Allure sous
+`axe-core-report/index.html` et accessible depuis le test d'accessibilité dans
+Allure. Si le parcours s'arrête avant la fin, le rapport indique les états
+effectivement audités et signale qu'il est incomplet.
+
 ## Tests de mutation avec PITest
 
 PITest modifie temporairement des instructions en mémoire, puis relance les
