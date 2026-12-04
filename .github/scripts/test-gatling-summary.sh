@@ -24,6 +24,12 @@ cat > gatling/target/gatling/run/index.html <<'HTML'
 HTML
 bash "$script_dir/gatling-summary.sh" result.json 1000 2000
 jq -e '.start == 1000 and .stop == 2000 and (.description | contains("échouées : 1")) and (.description | contains("p95 285 ms"))' result.json >/dev/null
+jq -e '.steps | length == 5 and .[1].status == "failed" and .[4].status == "passed"' result.json >/dev/null
+GATLING_MAX_P95_MS=100 bash "$script_dir/gatling-summary.sh" slow.json 1000 2000
+jq -e '.steps[4].status == "failed" and (.steps[4].name | contains("limite : 100 ms"))' slow.json >/dev/null
+sed -i 's/class="value ko col-4">1</class="value ko col-4">0</' gatling/target/gatling/run/index.html
+bash "$script_dir/gatling-summary.sh" passed.json 1000 2000
+jq -e '[.steps[].status] | all(. == "passed")' passed.json >/dev/null
 
 mkdir empty
 cd empty
@@ -31,4 +37,4 @@ if bash "$script_dir/gatling-summary.sh" missing.json 1000 2000 >/dev/null; then
   echo "A missing report must fail the summary step" >&2
   exit 1
 fi
-jq -e '.description | contains("indisponibles")' missing.json >/dev/null
+jq -e '(.description | contains("indisponibles")) and (.steps == [])' missing.json >/dev/null

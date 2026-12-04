@@ -226,8 +226,9 @@ modifie ni la base ni les conteneurs utilisés par Selenium.
 En CI, le job Gatling exécute la charge par défaut et conserve le rapport HTML
 complet dans l'artefact GitHub Actions `gatling-report`. Le rapport Allure
 présente le résultat du job dans la suite « Performance », avec un lien vers
-l'exécution CI et ses artefacts. Ce résultat affiche le nombre de requêtes,
-les erreurs, le débit et les temps de réponse ; sa durée comprend le démarrage
+l'exécution CI et ses artefacts. Dans ses étapes, le résultat distingue le
+nombre de requêtes, les erreurs, le débit et les temps de réponse. Les étapes
+des erreurs et du p95 indiquent si les seuils sont respectés ; sa durée comprend le démarrage
 des services et ne correspond donc pas à la seule durée de simulation. La
 publication Allure sur GitHub Pages reste
 réservée à la branche `main` ; sur les autres branches, le rapport Gatling est
@@ -239,8 +240,9 @@ dans l'artefact `allure-report`.
 Le test Selenium `AccessibilityTest` audite l'inscription, la connexion et son
 message d'erreur, l'accueil authentifié, le catalogue, un filtre, une fiche de
 jeu et le formulaire d'avis ouvert avec la bibliothèque officielle axe-core. Chaque
-étape Allure indique les règles en échec, leur gravité et le nombre d'éléments
-concernés, ainsi que le nombre de règles à vérifier manuellement. Aucun HTML de
+étape Allure indique le nombre de règles réussies, de violations et de règles
+nécessitant une vérification manuelle. Chaque violation détaille sa règle, sa
+gravité et le nombre d'éléments concernés. Aucun HTML de
 page ni contenu de formulaire n'est publié dans le rapport public.
 
 Le test échoue si axe-core détecte une violation. Le rapport est néanmoins

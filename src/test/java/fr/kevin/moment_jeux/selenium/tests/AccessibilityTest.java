@@ -8,6 +8,7 @@ import fr.kevin.moment_jeux.selenium.pages.RegisterPage;
 import io.qameta.allure.Allure;
 import io.qameta.allure.Feature;
 import io.qameta.allure.model.Status;
+import io.qameta.allure.model.StepResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceAccessMode;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,15 +48,31 @@ class AccessibilityTest extends BaseTest {
     }
 
     private void audit(String page, List<String> violations) {
-        Allure.step("Audit axe-core : " + page, () -> {
+        String stepId = UUID.randomUUID().toString();
+        var lifecycle = Allure.getLifecycle();
+        lifecycle.startStep(stepId, new StepResult().setName("Audit axe-core : " + page));
+        try {
             var results = new AxeBuilder().analyze(driver);
+            int failed = results.getViolations().size();
+            int passed = results.getPasses().size();
+            int incomplete = results.getIncomplete().size();
+            Allure.step("Règles réussies : " + passed);
+            Allure.step("Violations : " + failed, failed == 0 ? Status.PASSED : Status.FAILED);
             for (var violation : results.getViolations()) {
                 String summary = page + " : " + violation.getId() + " (" + violation.getImpact()
                         + ", " + violation.getNodes().size() + " éléments)";
                 violations.add(summary);
                 Allure.step(summary, Status.FAILED);
             }
-            Allure.step("Règles à vérifier manuellement : " + results.getIncomplete().size());
-        });
+            Allure.step("Règles nécessitant une vérification manuelle : " + incomplete);
+            lifecycle.updateStep(stepId, step -> step
+                    .setName("Audit axe-core : " + page + " — " + failed + " violation(s)")
+                    .setStatus(failed == 0 ? Status.PASSED : Status.FAILED));
+        } catch (RuntimeException | Error failure) {
+            lifecycle.updateStep(stepId, step -> step.setStatus(Status.BROKEN));
+            throw failure;
+        } finally {
+            lifecycle.stopStep(stepId);
+        }
     }
 }
